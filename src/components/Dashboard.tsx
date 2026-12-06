@@ -10,7 +10,6 @@ import { Plus, Minus, Trash2, TrendingUp, DollarSign, Package, ArrowUpRight, Arr
 import { useAuth } from '../contexts/AuthContext';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import PlacaModal from './PlacaModal';
-import MercadoLibreModal from './MercadoLibre';
 import { AI_PROMPT, CIERRE_CONTACTO, parseAiFill, type AiFill } from '../lib/aiFill';
 import { normalizeText, hasStoreContent, pickStoreFields, findStoreDonor, inheritStoreFields } from '../lib/storeFields';
 import { LocationsModal } from './LocationsModal';
@@ -151,7 +150,6 @@ export default function Dashboard() {
     // Datos de tienda que se editan dentro de "Editar" (solo para ese lote)
     const [storeEdit, setStoreEdit] = useState<{ id: string; draft: StoreDraft; orig: StoreDraft } | null>(null);
     const [storeBusy, setStoreBusy] = useState(false);
-    const [isMlOpen, setIsMlOpen] = useState(false);
     const setStoreDraft = useCallback((fn: (d: StoreDraft) => StoreDraft) => setStoreEdit(prev => prev ? { ...prev, draft: fn(prev.draft) } : prev), []);
     const [placaItem, setPlacaItem] = useState<Item | null>(null);
     // Factura recibida de ARCA para una venta sin modal abierto: se abre acá
@@ -1433,14 +1431,6 @@ export default function Dashboard() {
                             <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                                 <button
                                     type="button"
-                                    onClick={() => setIsMlOpen(true)}
-                                    className="order-3 sm:order-none col-span-2 sm:col-span-1 w-full sm:w-auto whitespace-nowrap bg-yellow-300 hover:bg-yellow-400 text-gray-900 border border-yellow-400 px-3 sm:px-4 py-2.5 rounded-xl flex items-center justify-center shadow-sm transition-all font-semibold text-sm gap-2"
-                                >
-                                    <span className="text-[11px] font-black">ML</span>
-                                    <span>Mercado Libre</span>
-                                </button>
-                                <button
-                                    type="button"
                                     onClick={() => setIsLocationsModalOpen(true)}
                                     className="order-2 sm:order-none w-full sm:w-auto whitespace-nowrap bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 px-3 sm:px-4 py-2.5 rounded-xl flex items-center justify-center shadow-sm transition-all font-medium text-sm gap-2"
                                 >
@@ -1637,8 +1627,6 @@ export default function Dashboard() {
                     </div>
                 </div>
             )}
-
-            {isMlOpen && <MercadoLibreModal items={items} onClose={() => setIsMlOpen(false)} />}
 
             {/* Placa Marketplace Modal — con la versión más reciente del producto
                 (foto principal incluida), no la copia guardada al abrir el modal de tienda */}
