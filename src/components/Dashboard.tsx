@@ -493,6 +493,9 @@ export default function Dashboard() {
                         estimatedSalePrice: editingItem.estimatedSalePrice,
                         imageUrl: formData.imageUrl || editingItem.imageUrl,
                         saleDate: formDateISO,
+                        // Vendedor cargado al vender: la venta queda como cobro pendiente
+                        vendedor: formData.vendedor?.trim() || undefined,
+                        cobrado: formData.vendedor?.trim() ? false : true,
                         // Al vender las últimas unidades el registro de stock se borra:
                         // conservar los datos de tienda en la venta (ocultos) para no perderlos
                         ...(isLastUnits ? pickStoreFields(editingItem) : {})
