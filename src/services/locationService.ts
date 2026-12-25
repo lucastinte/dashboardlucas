@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { LocationItem, Item } from '../types';
 import { normalizePhone } from '../config/storeConfig';
+import { UBICACIONES_FIJAS, ubicacionCanonica } from '../lib/ubicaciones';
 
 const LOCAL_STORAGE_KEY = 'dashboard_locations';
 
@@ -116,6 +117,31 @@ const setLocalLocations = (locations: LocationItem[]) => {
     }
 };
 
+// Deja solo las ubicaciones fijas (Abra Pampa y San Salvador de Jujuy). Los
+// registros escritos de otra forma se suman a la que corresponden, conservando
+// teléfono, dirección y cuál es la predeterminada.
+const soloFijas = (locs: LocationItem[]): LocationItem[] => {
+    const list = UBICACIONES_FIJAS.map((name, idx) => {
+        const matches = locs.filter(l => ubicacionCanonica(l.name) === name);
+        const exact = matches.find(l => l.name.trim() === name);
+        const base = exact || matches[0];
+        return {
+            id: base?.id || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `loc-${Date.now()}-${idx}`),
+            name,
+            phone: matches.find(l => l.phone)?.phone,
+            address: matches.find(l => l.address)?.address,
+            isDefault: matches.some(l => l.isDefault),
+            createdAt: base?.createdAt,
+        } as LocationItem;
+    });
+    if (!list.some(l => l.isDefault)) list[0].isDefault = true;
+    else {
+        const first = list.findIndex(l => l.isDefault);
+        list.forEach((l, i) => { l.isDefault = i === first; });
+    }
+    return list;
+};
+
 export const locationService = {
     async getLocations(itemsFallback: Item[] = []): Promise<LocationItem[]> {
         let dbLocations: LocationItem[] = [];
@@ -137,13 +163,13 @@ export const locationService = {
         }
 
         if (fetchedFromDb && dbLocations.length > 0) {
-            return dbLocations;
+            return soloFijas(dbLocations);
         }
 
         // Fallback to local storage
         const local = getLocalLocations();
         if (local.length > 0) {
-            return dedupeLocations(local);
+            return soloFijas(dedupeLocations(local));
         }
 
         // If completely empty, extract from existing items or provide initial defaults
@@ -168,8 +194,9 @@ export const locationService = {
             });
         });
 
-        setLocalLocations(initialList);
-        return initialList;
+        const fijas = soloFijas(initialList);
+        setLocalLocations(fijas);
+        return fijas;
     },
 
     async saveLocation(locationData: {

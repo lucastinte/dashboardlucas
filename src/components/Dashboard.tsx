@@ -13,6 +13,7 @@ import PlacaModal from './PlacaModal';
 import { AI_PROMPT, CIERRE_CONTACTO, parseAiFill, type AiFill } from '../lib/aiFill';
 import { normalizeText, hasStoreContent, pickStoreFields, findStoreDonor, inheritStoreFields } from '../lib/storeFields';
 import { LocationsModal } from './LocationsModal';
+import { UBICACIONES_FIJAS, ubicacionCanonica } from '../lib/ubicaciones';
 import { money, moneyCompact, percent } from '../lib/format';
 import { type ArcaFactura, ARCA_PREFILL_EVENT, ARCA_WINDOW_NAME, extractNumeroFactura, modalesFacturaAbiertos, resolveArcaMessage, totalNoCoincide, ultimaVentaFacturada } from '../lib/arcaFactura';
 
@@ -230,18 +231,6 @@ export default function Dashboard() {
         await loadLocations();
     };
 
-    // Alta rápida para el chip "+ Nueva" del formulario: si ya existe una
-    // ubicación con ese nombre (sin distinguir mayúsculas) devuelve esa.
-    const handleQuickAddLocation = async (name: string): Promise<LocationItem | null> => {
-        const trimmed = name.trim();
-        if (!trimmed) return null;
-        const existing = locations.find(l => l.name.toLowerCase() === trimmed.toLowerCase());
-        if (existing) return existing;
-        const created = await locationService.saveLocation({ name: trimmed });
-        await loadLocations();
-        return created;
-    };
-
     const handleDeleteLocation = async (id: string) => {
         await locationService.deleteLocation(id);
         await loadLocations();
@@ -374,6 +363,23 @@ export default function Dashboard() {
                         console.error('Auto-migration batches failed', e);
                     }
                 }
+            }
+
+            // Ubicaciones unificadas: "Jujuy", "San Salvador", "abra pampa "… pasan a
+            // llamarse Abra Pampa o San Salvador de Jujuy (antes del auto-merge, así
+            // se juntan las filas iguales que quedaban separadas por el nombre).
+            const fijas = new Set<string>(UBICACIONES_FIJAS);
+            const malUbicados = finalItems.filter(i => {
+                const c = ubicacionCanonica(i.location);
+                return !!i.location && c !== i.location && fijas.has(c);
+            });
+            if (malUbicados.length > 0) {
+                for (const it of malUbicados) {
+                    try {
+                        await itemService.updateItem(it.id, { location: ubicacionCanonica(it.location) });
+                    } catch (e) { console.error('Error unificando ubicación', e); }
+                }
+                finalItems = await itemService.getItems();
             }
 
             // Auto-merge identical in-stock items
@@ -1581,7 +1587,6 @@ export default function Dashboard() {
                             suggestedNames={Array.from(new Set(items.map(i => i.productName))).filter(Boolean).sort()}
                             locations={locations}
                             onOpenLocationsModal={() => setIsLocationsModalOpen(true)}
-                            onQuickAddLocation={handleQuickAddLocation}
                             batchCodes={batchHistory.map(b => b.batchCode)}
                             isSaving={isSaving}
                             busy={storeBusy}

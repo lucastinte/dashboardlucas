@@ -2,8 +2,6 @@ import { useState } from 'react';
 import type { LocationItem, Item } from '../types';
 import { 
     MapPin, 
-    Plus, 
-    Trash2, 
     Edit2, 
     Check, 
     X, 
@@ -25,7 +23,8 @@ interface LocationsModalProps {
     onClose: () => void;
     locations: LocationItem[];
     onSaveLocation: (loc: { id?: string; name: string; phone?: string; address?: string; isDefault?: boolean }) => Promise<void>;
-    onDeleteLocation: (id: string) => Promise<void>;
+    /** Ya no se usa: por ahora las ubicaciones son fijas */
+    onDeleteLocation?: (id: string) => Promise<void>;
     items: Item[];
     theme?: 'light' | 'dark';
 }
@@ -61,7 +60,6 @@ export function LocationsModal({
     onClose,
     locations,
     onSaveLocation,
-    onDeleteLocation,
     items,
 }: LocationsModalProps) {
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -85,11 +83,6 @@ export function LocationsModal({
         setAddress('');
         setIsDefault(false);
         setError(null);
-    };
-
-    const handleStartCreate = () => {
-        resetForm();
-        setIsCreating(true);
     };
 
     const handleStartEdit = (loc: LocationItem) => {
@@ -128,23 +121,6 @@ export function LocationsModal({
             setError(err instanceof Error ? err.message : 'Error al guardar la ubicación');
         } finally {
             setSaving(false);
-        }
-    };
-
-    const handleDelete = async (loc: LocationItem) => {
-        const stockCount = items.filter(
-            i => (i.location || '').trim().toLowerCase() === loc.name.trim().toLowerCase() && i.status === 'in_stock'
-        ).length;
-        let confirmMsg = `¿Eliminar la ubicación "${loc.name}"?`;
-        if (stockCount > 0) {
-            confirmMsg = `⚠️ Hay ${stockCount} producto(s) en stock asignados a "${loc.name}".\n\n¿Estás seguro de que deseas eliminar esta ubicación?`;
-        }
-        if (!window.confirm(confirmMsg)) return;
-        try {
-            await onDeleteLocation(loc.id);
-            if (editingId === loc.id) resetForm();
-        } catch {
-            alert('Error al eliminar la ubicación.');
         }
     };
 
@@ -330,6 +306,7 @@ export function LocationsModal({
                                                 required
                                                 placeholder="Ej: Abra Pampa, San Salvador…"
                                                 value={name}
+                                                readOnly={!isCreating}
                                                 onChange={e => setName(e.target.value)}
                                                 className="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                                             />
@@ -406,14 +383,7 @@ export function LocationsModal({
                                     <span className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                         {locations.length} ubicación{locations.length !== 1 ? 'es' : ''} configurada{locations.length !== 1 ? 's' : ''}
                                     </span>
-                                    <button
-                                        type="button"
-                                        onClick={handleStartCreate}
-                                        className="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all flex items-center gap-1.5"
-                                    >
-                                        <Plus className="w-3.5 h-3.5" />
-                                        Nueva Ubicación
-                                    </button>
+                                    <span className="text-[11px] text-gray-400 dark:text-gray-500">Por ahora solo estas dos</span>
                                 </div>
                             )}
 
@@ -480,14 +450,6 @@ export function LocationsModal({
                                                         title="Editar"
                                                     >
                                                         <Edit2 className="w-4 h-4" />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleDelete(loc)}
-                                                        className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors"
-                                                        title="Eliminar"
-                                                    >
-                                                        <Trash2 className="w-4 h-4" />
                                                     </button>
                                                 </div>
                                             </div>
