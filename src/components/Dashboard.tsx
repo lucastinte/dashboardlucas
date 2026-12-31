@@ -6,9 +6,9 @@ import { imageService } from '../services/imageService';
 import { locationService } from '../services/locationService';
 import { TOPE, CATEGORIA_ACTUAL, CATEGORIA_SIGUIENTE, TOPE_SIGUIENTE, categoriaParaMonto } from '../config/monotributo';
 import { STORE_CONFIG, productUrl } from '../config/storeConfig';
-import { Plus, Minus, Trash2, TrendingUp, DollarSign, Package, ArrowUpRight, ArrowDownRight, Edit2, Box, History as HistoryIcon, Save, Moon, Sun, Layers, Check, ClipboardPaste, X, AlertTriangle, Merge, ChevronDown, ChevronRight, MapPin, User, FileText, Receipt, CheckCircle, XCircle, Upload, Image as ImageIcon, Loader2, Search, Gift, Ban, Truck, Banknote, LogOut, MessageCircle, RotateCcw, Play, Link2 } from 'lucide-react';
+import { Plus, Minus, Trash2, TrendingUp, DollarSign, Package, ArrowUpRight, Edit2, Box, Save, Moon, Sun, Layers, Check, ClipboardPaste, X, AlertTriangle, Merge, ChevronDown, ChevronRight, MapPin, User, FileText, Receipt, CheckCircle, XCircle, Upload, Image as ImageIcon, Loader2, Search, Gift, Ban, Truck, LogOut, MessageCircle, RotateCcw, Play, Link2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, Cell, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import PlacaModal from './PlacaModal';
 import { AI_PROMPT, CIERRE_CONTACTO, parseAiFill, type AiFill } from '../lib/aiFill';
 import { normalizeText, hasStoreContent, pickStoreFields, findStoreDonor, inheritStoreFields } from '../lib/storeFields';
@@ -198,6 +198,7 @@ export default function Dashboard() {
     const savingRef = useRef(false);
     const [locations, setLocations] = useState<LocationItem[]>([]);
     const [isLocationsModalOpen, setIsLocationsModalOpen] = useState(false);
+    const [filtroVentas, setFiltroVentas] = useState<FiltroVentas>('todas');
     const [itemBatchMap, setItemBatchMap] = useState<Record<string, string>>({});
     const [batchHistory, setBatchHistory] = useState<BatchRecord[]>([]);
     const getItemBatchRef = (item: Item) => item.batchRef || itemBatchMap[item.id];
@@ -1161,6 +1162,14 @@ export default function Dashboard() {
         setIsModalOpen(true);
     };
 
+    // Atajos del resumen: filtran la lista de ventas o abren el inventario
+    const irAtajo = (a: 'cobrar' | 'facturar' | 'stock') => {
+        if (a === 'stock') { setActiveTab('inventory'); window.scrollTo({ top: 0 }); return; }
+        setFiltroVentas(a);
+        const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        requestAnimationFrame(() => document.getElementById('ventas')?.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' }));
+    };
+
     // Metrics Calculations
     const stockItems = items.filter(i => i.status === 'in_stock').sort((a, b) => (a.productName || '').localeCompare(b.productName || ''));
     const soldItems = items.filter(i => i.status === 'sold').sort((a, b) => {
@@ -1168,28 +1177,10 @@ export default function Dashboard() {
         const dateB = new Date(b.saleDate || b.date || 0).getTime();
         return dateB - dateA;
     });
-    const soldBatchRefs = Array.from(new Set(soldItems.map(getItemBatchRef).filter(Boolean)));
-    const soldDirectCount = soldItems.filter(i => !getItemBatchRef(i)).length;
-
-    const soldResale = soldItems.filter(i => i.itemType !== 'personal');
-    const soldPersonal = soldItems.filter(i => i.itemType === 'personal');
-
-    const totalSales = soldItems.reduce((acc, item) => acc + ((item.salePrice || 0) * item.quantity), 0);
-    const totalCostSold = soldResale.reduce((acc, item) => acc + (item.purchasePrice * item.quantity), 0);
-    const resaleRevenue = soldResale.reduce((acc, item) => acc + ((item.salePrice || 0) * item.quantity), 0);
-    const totalProfit = resaleRevenue - totalCostSold;
-    const personalIncome = soldPersonal.reduce((acc, item) => acc + ((item.salePrice || 0) * item.quantity), 0);
-    // Regalos, uso personal y pérdidas se guardan como "venta" a $0: no son unidades vendidas
-    const totalUnitsSold = soldItems.filter(i => !i.withdrawalReason).reduce((acc, item) => acc + item.quantity, 0);
-    const totalUnitsWithdrawn = soldItems.filter(i => i.withdrawalReason).reduce((acc, item) => acc + item.quantity, 0);
-    const profitMargin = resaleRevenue > 0 ? (totalProfit / resaleRevenue) * 100 : 0;
 
     // Stock value (potential revenue or sunk cost)
     const totalStockValue = stockItems.reduce((acc, item) => acc + (item.purchasePrice * item.quantity), 0);
 
-    // Cobros pendientes
-    const cobrosPendientes = soldItems.filter(i => i.cobrado === false && i.vendedor);
-    const totalCobrosPendientes = cobrosPendientes.reduce((acc, i) => acc + ((i.salePrice || 0) * i.quantity), 0);
 
     if (loading) {
         return (
@@ -1220,214 +1211,47 @@ export default function Dashboard() {
     }
 
     return (
-        <div className="dashboard-shell min-h-screen bg-gradient-to-b from-slate-50 via-gray-50 to-white px-3 py-4 sm:px-6 sm:py-6 md:px-10 md:py-10 font-sans text-gray-900">
-            <div className="max-w-7xl mx-auto space-y-5 sm:space-y-8">
+        <div className="dashboard-shell min-h-screen bg-paper px-3 py-4 sm:px-6 sm:py-6 md:px-10 md:py-8 text-ink">
+            <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
 
-                {/* Header & Tabs */}
-                <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 sm:gap-6">
-                    <div className="flex items-start justify-between gap-3 min-w-0">
-                        <div className="min-w-0">
-                            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-gray-900">Control de Ventas</h1>
-                            <p className="text-gray-500 mt-1 sm:mt-2 text-sm sm:text-lg">Gestiona tu stock, ventas y ganancias en un solo lugar.</p>
-                        </div>
-                        {/* Celular: tema y salir como íconos junto al título (antes ocupaban dos renglones enteros) */}
-                        <div className="flex sm:hidden items-center gap-1.5 shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-                                className="h-10 w-10 rounded-xl border border-gray-200 bg-white text-gray-700 active:scale-95 transition-all flex items-center justify-center shadow-sm"
-                                aria-label={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
-                            >
-                                {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                {/* Encabezado: marca, pestañas, tema y salir */}
+                <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                    <h1 className="mr-auto text-[26px] sm:text-[30px] font-semibold [font-stretch:80%] tracking-tight text-ink leading-none">Starlinkers</h1>
+                    <nav aria-label="Secciones" className="order-last sm:order-none w-full sm:w-auto grid grid-cols-3 p-1 rounded-full bg-surface border border-line">
+                        {([
+                            { id: 'dashboard', label: 'Resumen', icon: TrendingUp },
+                            { id: 'inventory', label: 'Inventario', icon: Box },
+                            { id: 'facturacion', label: 'ARCA', icon: Receipt },
+                        ] as const).map(t => (
+                            <button key={t.id} type="button" onClick={() => setActiveTab(t.id)} aria-current={activeTab === t.id ? 'page' : undefined}
+                                className={`h-9 px-3 sm:px-5 rounded-full text-sm font-medium flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-act ${activeTab === t.id ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink'}`}>
+                                <t.icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                {t.label}
+                                {t.id === 'inventory' && <span className={`hidden sm:inline text-xs ${activeTab === t.id ? 'text-paper/70' : 'text-ink-3'}`}>{stockItems.length}</span>}
                             </button>
-                            <button
-                                type="button"
-                                onClick={signOut}
-                                className="h-10 w-10 rounded-xl border border-gray-200 bg-white text-gray-700 active:scale-95 transition-all flex items-center justify-center shadow-sm"
-                                aria-label="Cerrar sesión"
-                            >
-                                <LogOut className="w-4 h-4" />
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2">
-                        <div className="grid grid-cols-3 bg-white p-1 rounded-xl shadow-sm border border-gray-200">
-                            <button
-                                onClick={() => setActiveTab('dashboard')}
-                                aria-current={activeTab === 'dashboard' ? 'page' : undefined}
-                                className={`px-1 sm:px-3 py-1.5 sm:py-2.5 rounded-lg text-sm font-medium transition-all active:scale-95 ${activeTab === 'dashboard' ? 'bg-black text-white shadow-md' : 'text-gray-500 hover:text-gray-900 active:ring-2 active:ring-gray-300 dark:active:ring-gray-600'}`}
-                            >
-                                <div className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2">
-                                    <TrendingUp className="w-4 h-4" />
-                                    <span className="sm:hidden text-[11px] leading-tight">Resumen</span>
-                                    <span className="hidden sm:inline">Resumen</span>
-                                </div>
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('inventory')}
-                                aria-current={activeTab === 'inventory' ? 'page' : undefined}
-                                className={`px-1 sm:px-3 py-1.5 sm:py-2.5 rounded-lg text-sm font-medium transition-all active:scale-95 ${activeTab === 'inventory' ? 'bg-black text-white shadow-md' : 'text-gray-500 hover:text-gray-900 active:ring-2 active:ring-gray-300 dark:active:ring-gray-600'}`}
-                            >
-                                <div className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2">
-                                    <Box className="w-4 h-4" />
-                                    <span className="sm:hidden text-[11px] leading-tight">Inventario</span>
-                                    <span className="hidden sm:inline">Inventario ({stockItems.length})</span>
-                                </div>
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('facturacion')}
-                                aria-current={activeTab === 'facturacion' ? 'page' : undefined}
-                                className={`px-1 sm:px-3 py-1.5 sm:py-2.5 rounded-lg text-sm font-medium transition-all active:scale-95 ${activeTab === 'facturacion' ? 'bg-black text-white shadow-md' : 'text-gray-500 hover:text-gray-900 active:ring-2 active:ring-gray-300 dark:active:ring-gray-600'}`}
-                            >
-                                <div className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2">
-                                    <Receipt className="w-4 h-4" />
-                                    <span className="sm:hidden text-[11px] leading-tight">ARCA</span>
-                                    <span className="hidden sm:inline">ARCA</span>
-                                </div>
-                            </button>
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-                            className="hidden sm:flex h-11 px-4 rounded-xl border border-gray-200 bg-white text-gray-700 hover:text-gray-900 hover:bg-gray-50 active:scale-95 active:brightness-95 transition-all items-center justify-center gap-2 shadow-sm"
-                            title={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
-                        >
+                        ))}
+                    </nav>
+                    <div className="flex items-center gap-1.5">
+                        <button type="button" onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+                            className="h-10 w-10 rounded-full border border-line bg-surface text-ink-2 hover:text-ink flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-act"
+                            aria-label={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}>
                             {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                            <span className="text-sm font-medium">{theme === 'light' ? 'Oscuro' : 'Claro'}</span>
                         </button>
-
-                        <button
-                            type="button"
-                            onClick={signOut}
-                            className="hidden sm:flex h-11 px-4 rounded-xl border border-gray-200 bg-white text-gray-700 hover:text-red-600 hover:border-red-200 hover:bg-red-50 active:scale-95 active:brightness-95 transition-all items-center justify-center gap-2 shadow-sm"
-                            title="Cerrar sesión"
-                        >
+                        <button type="button" onClick={signOut}
+                            className="h-10 w-10 rounded-full border border-line bg-surface text-ink-2 hover:text-danger flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-act"
+                            aria-label="Cerrar sesión" title="Salir">
                             <LogOut className="w-4 h-4" />
-                            <span className="text-sm font-medium">Salir</span>
                         </button>
                     </div>
-                </div>
+                </header>
 
                 {/* Main Content Area */}
                 {activeTab === 'dashboard' ? (
-                    <div className="space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-
-                        {/* Metrics Grid */}
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-                            <MetricCard
-                                title="Ganancia Reventa"
-                                value={money(totalProfit)}
-                                icon={<TrendingUp className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />}
-                                trend={resaleRevenue > 0 ? `${profitMargin > 0 ? '+' : ''}${percent(profitMargin)} margen` : undefined}
-                                trendColor={profitMargin < 0 ? 'rose' : 'emerald'}
-                                bgColor="bg-white"
-                            />
-                            <MetricCard
-                                title="Ingresos Totales"
-                                value={money(totalSales)}
-                                icon={<DollarSign className="w-6 h-6 text-blue-600 dark:text-blue-400" />}
-                                trend={personalIncome > 0 ? `${money(personalIncome)} propios` : undefined}
-                                trendColor="violet"
-                                bgColor="bg-white"
-                            />
-                            <MetricCard
-                                title="Unidades Vendidas"
-                                value={totalUnitsSold.toLocaleString('es-AR')}
-                                icon={<Package className="w-6 h-6 text-violet-600 dark:text-violet-400" />}
-                                trend={totalUnitsWithdrawn > 0 ? `+${totalUnitsWithdrawn} retirada${totalUnitsWithdrawn !== 1 ? 's' : ''}` : undefined}
-                                trendColor="gray"
-                                bgColor="bg-white"
-                            />
-                            <MetricCard
-                                title="Valor en Stock"
-                                value={money(totalStockValue)}
-                                icon={<Box className="w-6 h-6 text-orange-600 dark:text-orange-400" />}
-                                bgColor="bg-white"
-                            />
-                        </div>
-
-                        {/* Charts */}
-                        <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
-                            <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-4 sm:mb-6">
-                                <h2 className="text-lg sm:text-xl font-bold text-gray-800">Tendencia de Ganancias</h2>
-                                <p className="text-xs sm:text-sm text-gray-500">
-                                    Total del período: <span className="font-bold tabular-nums text-gray-900">{money(totalProfit)}</span>
-                                </p>
-                            </div>
-                            <div className="h-[240px] sm:h-[300px] w-full">
-                                <ProfitChart items={soldResale} dark={theme === 'dark'} />
-                            </div>
-                        </div>
-
-                        {/* Cobros Pendientes */}
-                        {cobrosPendientes.length > 0 && (
-                            <div className="rounded-2xl shadow-sm border overflow-hidden bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800/50">
-                                <div className="p-4 sm:p-6 border-b border-amber-200 dark:border-amber-800/50 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center">
-                                            <Banknote className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                                        </div>
-                                        <div>
-                                            <h2 className="text-lg sm:text-xl font-bold text-gray-800 dark:text-gray-100">Cobros Pendientes</h2>
-                                            <p className="text-xs text-amber-700 dark:text-amber-400">{cobrosPendientes.length} venta{cobrosPendientes.length > 1 ? 's' : ''} sin cobrar — Total: <span className="font-bold">{money(totalCobrosPendientes)}</span></p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="divide-y divide-amber-100 dark:divide-amber-800/40">
-                                    {cobrosPendientes.map(item => (
-                                        <div key={item.id} className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                {thumbOf(item) && (
-                                                    <div className="w-8 h-8 rounded-md overflow-hidden border border-amber-200 dark:border-amber-800/50 flex-shrink-0">
-                                                        <img src={thumbOf(item)} alt="" className="w-full h-full object-cover" />
-                                                    </div>
-                                                )}
-                                                <div className="min-w-0">
-                                                    <p className="font-medium text-gray-900 dark:text-gray-100 text-sm truncate">{item.productName}</p>
-                                                    <p className="text-xs text-amber-700 dark:text-amber-400">
-                                                        Vendedor: <span className="font-semibold">{item.vendedor}</span>
-                                                        {item.saleDate && <span className="ml-2 text-amber-500 dark:text-amber-500/70">— {new Date(item.saleDate).toLocaleDateString('es-AR')}</span>}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-3 shrink-0">
-                                                <span className="font-bold text-gray-900 dark:text-gray-100 text-sm">{money(((item.salePrice || 0) * item.quantity))}</span>
-                                                <button
-                                                    onClick={() => handleToggleCobrado(item.id, true)}
-                                                    className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 active:scale-95 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5"
-                                                >
-                                                    <Check className="w-3.5 h-3.5" />
-                                                    Marcar cobrado
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Recent Sales Table */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                            <div className="p-4 sm:p-6 border-b border-gray-100 flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-gray-50/30">
-                                <div className="flex items-center gap-2">
-                                    <HistoryIcon className="w-5 h-5 text-gray-500" />
-                                    <div>
-                                        <h2 className="text-lg sm:text-xl font-bold text-gray-800">Historial de Ventas</h2>
-                                        <p className="text-xs text-gray-500">Tandas: {soldBatchRefs.length} | Ventas directas: {soldDirectCount}</p>
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={() => openNewModal('sold')}
-                                    className="w-full sm:w-auto bg-black hover:bg-gray-800 active:bg-gray-700 active:scale-95 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 shadow-sm"
-                                >
-                                    <Plus className="w-4 h-4" />
-                                    Nueva Venta Directa
-                                </button>
-                            </div>
-                            <SalesTable items={soldItems} onEdit={startEdit} onDelete={handleDeleteItem} resolveBatchRef={getItemBatchRef} onToggleFacturado={handleToggleFacturado} onToggleNoFacturar={handleToggleNoFacturar} onUpdateEnvio={handleUpdateEnvio} onToggleCobrado={handleToggleCobrado} onRepublish={handleRepublish} />
-                        </div>
+                    <div className="space-y-4 sm:space-y-6">
+                        <ResumenMes vendidos={soldItems} stockValue={totalStockValue} onAtajo={irAtajo} dark={theme === 'dark'} />
+                        <SalesList items={soldItems} filtro={filtroVentas} setFiltro={setFiltroVentas} onNueva={() => openNewModal('sold')}
+                            onEdit={startEdit} onDelete={handleDeleteItem} resolveBatchRef={getItemBatchRef} onToggleFacturado={handleToggleFacturado}
+                            onToggleNoFacturar={handleToggleNoFacturar} onUpdateEnvio={handleUpdateEnvio} onToggleCobrado={handleToggleCobrado} onRepublish={handleRepublish} />
                     </div>
                 ) : activeTab === 'inventory' ? (
                     <div className="inventory-dark space-y-4 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -2633,353 +2457,6 @@ function FacturarModal({ item, onClose, onFacturado, onUpdateEnvio, initialStep 
                 )}
             </div>
         </div>
-    );
-}
-
-function SalesTable({ items, onEdit, onDelete, resolveBatchRef, onToggleFacturado, onToggleNoFacturar, onUpdateEnvio, onToggleCobrado, onRepublish }: {
-    items: Item[],
-    onEdit: (i: Item) => void,
-    onDelete: (id: string) => void,
-    resolveBatchRef: (item: Item) => string | undefined,
-    onToggleFacturado: (id: string, value: boolean, nroComprobante?: string) => void,
-    onToggleNoFacturar: (id: string, value: boolean) => void,
-    onUpdateEnvio: (id: string, envio: { envioAplica: boolean; envioCosto: number; envioMetodo: string; formasPago?: string[]; montoEfectivo?: number; montoTransferencia?: number; montoTarjeta?: number; montoMercadoPago?: number; montoOtro?: number }) => void,
-    onToggleCobrado: (id: string, value: boolean) => void,
-    onRepublish: (item: Item) => void
-}) {
-    const [facturarItem, setFacturarItem] = useState<Item | null>(null);
-    const FACTURACION_CUTOFF = new Date('2026-04-18T00:00:00');
-    const canFacturar = (item: Item) => item.saleDate && new Date(item.saleDate) >= FACTURACION_CUTOFF && (item.itemType === 'personal' || item.condition !== 'usado');
-
-    if (items.length === 0) {
-        return <div className="p-8 sm:p-12 text-center text-gray-400">No hay ventas registradas aún.</div>;
-    }
-
-    return (
-        <>
-            {facturarItem && <FacturarModal item={facturarItem} onClose={() => setFacturarItem(null)} onFacturado={(id, nro) => onToggleFacturado(id, true, nro)} onUpdateEnvio={onUpdateEnvio} />}
-            {/* Celular: tarjeta compacta — datos en una línea, importes en una franja y acciones en una fila */}
-            <div className="sm:hidden p-3 space-y-2.5">
-                {items.map((item) => {
-                    const isPersonal = item.itemType === 'personal';
-                    const total = (item.salePrice || 0) * item.quantity;
-                    const profit = total - (item.purchasePrice * item.quantity);
-                    const isPositive = profit >= 0;
-                    const unitHint = item.quantity > 1 ? ' c/u' : '';
-                    const iconBtn = 'h-10 w-10 shrink-0 rounded-xl border flex items-center justify-center transition-all active:scale-95 active:brightness-95';
-                    const meta = [
-                        item.saleDate ? formatDateDDMMAAAA(item.saleDate) : null,
-                        resolveBatchRef(item) || 'Venta directa',
-                        conditionLabelMap[item.condition || 'nuevo'],
-                        item.location || null,
-                    ].filter(Boolean).join(' · ');
-
-                    return (
-                        <div key={item.id} className={`rounded-2xl border p-3.5 shadow-sm ${isPersonal ? 'border-violet-200 bg-violet-50/30 dark:border-violet-800/50 dark:bg-violet-950/25' : 'border-gray-200 bg-white'}`}>
-                            <div className="flex items-start gap-3">
-                                {thumbOf(item) && (
-                                    <div className="w-11 h-11 rounded-lg overflow-hidden border border-gray-100 flex-shrink-0">
-                                        <img src={thumbOf(item)} alt="" className="w-full h-full object-cover" />
-                                    </div>
-                                )}
-                                <div className="min-w-0 flex-1">
-                                    <h3 className="font-semibold text-gray-900 leading-snug text-[15px] line-clamp-2">{item.productName}</h3>
-                                    <p className="text-xs text-gray-500 mt-0.5">{meta}</p>
-                                    {(isPersonal || item.withdrawalReason) && (
-                                        <div className="flex gap-1 flex-wrap mt-1">
-                                            {isPersonal && <span className="text-[10px] font-bold bg-violet-100 text-violet-600 dark:bg-violet-900/60 dark:text-violet-200 px-1.5 py-0.5 rounded inline-block">PROPIO</span>}
-                                            {item.withdrawalReason && (() => { const w = withdrawalLabels[item.withdrawalReason]; return w ? <span className={`text-[10px] font-bold ${w.bgColor} ${w.color} px-1.5 py-0.5 rounded inline-block`}>{w.label}</span> : null; })()}
-                                        </div>
-                                    )}
-                                </div>
-                                <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-md text-xs font-semibold shrink-0 tabular-nums">
-                                    x{item.quantity}
-                                </span>
-                            </div>
-
-                            <div className={`mt-3 grid ${isPersonal ? 'grid-cols-2' : 'grid-cols-3'} gap-2 rounded-xl bg-gray-50 px-3 py-2.5`}>
-                                {!isPersonal && (
-                                    <div className="min-w-0">
-                                        <p className="text-gray-400 text-[11px]">Compra{unitHint}</p>
-                                        <p className="font-medium text-gray-700 text-sm tabular-nums truncate">{money(item.purchasePrice)}</p>
-                                    </div>
-                                )}
-                                <div className="min-w-0">
-                                    <p className="text-gray-400 text-[11px]">Venta{unitHint}</p>
-                                    <p className="font-medium text-gray-900 text-sm tabular-nums truncate">{money(item.salePrice)}</p>
-                                </div>
-                                <div className="min-w-0 text-right">
-                                    <p className="text-gray-400 text-[11px]">{isPersonal ? 'Ingreso' : 'Ganancia'}{item.quantity > 1 ? ' total' : ''}</p>
-                                    {isPersonal ? (
-                                        <p className="font-bold text-violet-600 text-sm tabular-nums truncate">{money(total)}</p>
-                                    ) : (
-                                        <p className={`font-bold text-sm tabular-nums truncate ${isPositive ? 'text-emerald-600' : 'text-rose-600'}`}>{money(profit)}</p>
-                                    )}
-                                </div>
-                            </div>
-
-                            {item.facturado && item.nroComprobante && (
-                                <p className="mt-2 text-[11px] text-gray-500">Comprobante <span className="font-mono text-gray-700">{item.nroComprobante}</span></p>
-                            )}
-
-                            {item.vendedor && (
-                                <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
-                                    <span className="text-gray-500 truncate">Vendedor: <span className="font-medium text-gray-700">{item.vendedor}</span></span>
-                                    {item.cobrado === false ? (
-                                        <button
-                                            onClick={() => onToggleCobrado(item.id, true)}
-                                            className="shrink-0 text-[11px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-400 px-2.5 py-1.5 rounded-lg transition-all active:scale-95"
-                                        >
-                                            PENDIENTE DE COBRO
-                                        </button>
-                                    ) : (
-                                        <button
-                                            onClick={() => onToggleCobrado(item.id, false)}
-                                            className="shrink-0 text-[11px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-2.5 py-1.5 rounded-lg transition-all active:scale-95"
-                                        >
-                                            COBRADO
-                                        </button>
-                                    )}
-                                </div>
-                            )}
-
-                            <div className="mt-3 flex items-center gap-2">
-                                {item.facturado ? (
-                                    <button
-                                        onClick={() => onToggleFacturado(item.id, false)}
-                                        className="flex-1 min-w-0 h-10 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-medium flex items-center justify-center gap-1.5 transition-all active:scale-95 active:bg-green-800"
-                                        title={item.nroComprobante ? `Comprobante ${item.nroComprobante} — tocá para desmarcar` : 'Facturada — tocá para desmarcar'}
-                                    >
-                                        <CheckCircle className="w-4 h-4 shrink-0" />
-                                        Facturada
-                                    </button>
-                                ) : item.noFacturar ? (
-                                    <button
-                                        onClick={() => onToggleNoFacturar(item.id, false)}
-                                        className="flex-1 min-w-0 h-10 rounded-xl bg-gray-400 hover:bg-gray-500 text-white text-sm font-medium flex items-center justify-center gap-1.5 transition-all active:scale-95 active:bg-gray-600"
-                                        title="Excluida de facturación — tocá para volver a incluirla"
-                                    >
-                                        <XCircle className="w-4 h-4 shrink-0" />
-                                        No se factura
-                                    </button>
-                                ) : canFacturar(item) ? (
-                                    <>
-                                        <button
-                                            onClick={() => setFacturarItem(item)}
-                                            className="flex-1 min-w-0 h-10 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium flex items-center justify-center gap-1.5 transition-all active:scale-95 active:bg-blue-800"
-                                        >
-                                            <FileText className="w-4 h-4 shrink-0" />
-                                            Facturar
-                                        </button>
-                                        <button
-                                            onClick={() => onToggleNoFacturar(item.id, true)}
-                                            aria-label="No facturar esta venta"
-                                            title="No facturar esta venta"
-                                            className={`${iconBtn} border-gray-200 text-gray-400`}
-                                        >
-                                            <Ban className="w-4 h-4" />
-                                        </button>
-                                    </>
-                                ) : (
-                                    <div className="flex-1" />
-                                )}
-                                <button onClick={() => onEdit(item)} aria-label="Editar venta" title="Editar" className={`${iconBtn} border-blue-100 bg-blue-50 text-blue-700`}>
-                                    <Edit2 className="w-4 h-4" />
-                                </button>
-                                <button onClick={() => onRepublish(item)} aria-label="Volver a publicar" title="Volver a publicar (reponer stock)" className={`${iconBtn} border-emerald-100 bg-emerald-50 text-emerald-700`}>
-                                    <RotateCcw className="w-4 h-4" />
-                                </button>
-                                <button onClick={() => onDelete(item.id)} aria-label="Eliminar venta" title="Eliminar" className={`${iconBtn} border-rose-100 bg-rose-50 text-rose-700`}>
-                                    <Trash2 className="w-4 h-4" />
-                                </button>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-            <div className="hidden sm:block overflow-x-auto">
-                <table className="w-full text-left text-xs text-gray-600">
-                    <thead className="bg-gray-50 text-gray-700 uppercase font-semibold text-[11px] tracking-wider">
-                        <tr>
-                            <th className="px-2 py-3 text-center w-10"></th>
-                            <th className="px-2 py-3">Producto</th>
-                            <th className="px-2 py-3 text-center">Ud</th>
-                            <th className="px-2 py-3 text-right">Compra</th>
-                            <th className="px-2 py-3 text-right">Venta</th>
-                            <th className="px-2 py-3 text-right">Ganancia</th>
-                            <th className="px-2 py-3 text-center">Estado</th>
-                            <th className="px-2 py-3 text-center">Ubic.</th>
-                            <th className="px-2 py-3 text-center">Tanda</th>
-                            <th className="px-2 py-3 text-center">Cobro</th>
-                            <th className="px-2 py-3 text-center whitespace-nowrap">F. Venta</th>
-                            <th className="px-2 py-3 text-center">Facturar</th>
-                            <th className="px-2 py-3 text-center w-20 lg:w-auto whitespace-nowrap">Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                        {items.map((item) => {
-                            const profit = ((item.salePrice || 0) * item.quantity) - (item.purchasePrice * item.quantity);
-                            const isPositive = profit >= 0;
-                            return (
-                                <tr key={item.id} className={`hover:bg-gray-50/50 transition-colors group ${item.itemType === 'personal' ? 'bg-violet-50/30 dark:bg-violet-950/25' : ''}`}>
-                                    <td className="px-2 py-2">
-                                        {thumbOf(item) ? (
-                                            <div className="w-8 h-8 rounded-md overflow-hidden border border-gray-100">
-                                                <img src={thumbOf(item)} alt="" className="w-full h-full object-cover" />
-                                            </div>
-                                        ) : (
-                                            <div className={`w-8 h-8 rounded-md border border-dashed flex items-center justify-center ${item.itemType === 'personal' ? 'bg-violet-50 border-violet-200' : 'bg-gray-50 border-gray-200'}`}>
-                                                {item.itemType === 'personal' && <User className="w-3 h-3 text-violet-400" />}
-                                            </div>
-                                        )}
-                                    </td>
-                                    <td className="px-2 py-2 font-medium text-gray-900 max-w-[200px]">
-                                        <div className="flex items-center gap-1.5 truncate">
-                                            <span className="truncate" title={item.productName}>{item.productName}</span>
-                                            {item.itemType === 'personal' && <span className="text-[9px] font-bold bg-violet-100 text-violet-600 dark:bg-violet-900/60 dark:text-violet-200 px-1 py-0.5 rounded shrink-0">PROPIO</span>}
-                                            {item.withdrawalReason && (() => { const w = withdrawalLabels[item.withdrawalReason]; return w ? <span className={`text-[9px] font-bold ${w.bgColor} ${w.color} px-1 py-0.5 rounded shrink-0`}>{w.label}</span> : null; })()}
-                                        </div>
-                                    </td>
-                                    <td className="px-2 py-2 text-center">
-                                        <span className="bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded text-[11px] font-semibold">{item.quantity}</span>
-                                    </td>
-                                    <td className="px-2 py-2 text-right font-mono text-gray-500 whitespace-nowrap">{item.itemType === 'personal' ? <span className="text-violet-400">-</span> : `${money(item.purchasePrice)}`}</td>
-                                    <td className="px-2 py-2 text-right font-mono font-medium text-gray-900 whitespace-nowrap">{money(item.salePrice)}</td>
-                                    <td className={`px-2 py-2 text-right font-bold whitespace-nowrap ${item.itemType === 'personal' ? 'text-violet-600' : isPositive ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                        {item.itemType === 'personal' ? (
-                                            <span>{money(((item.salePrice || 0) * item.quantity))}</span>
-                                        ) : (
-                                            <span className="inline-flex items-center gap-0.5">
-                                                {isPositive ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                                                {money(profit)}
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="px-2 py-2 text-center text-[11px] font-semibold text-gray-700 whitespace-nowrap">
-                                        {conditionLabelMap[item.condition || 'nuevo']}
-                                    </td>
-                                    <td className="px-2 py-2 text-center text-[11px] text-gray-600 font-medium whitespace-nowrap">
-                                        {item.location || '-'}
-                                    </td>
-                                    <td className="px-2 py-2 text-center text-[11px] text-gray-600 font-medium whitespace-nowrap">
-                                        {resolveBatchRef(item) || 'Directa'}
-                                    </td>
-                                    <td className="px-2 py-2 text-center whitespace-nowrap">
-                                        {item.vendedor ? (
-                                            <div className="flex flex-col items-center gap-1">
-                                                <span className="text-[10px] text-gray-500 dark:text-gray-400 leading-none">{item.vendedor}</span>
-                                                {item.cobrado === false ? (
-                                                    <button
-                                                        onClick={() => onToggleCobrado(item.id, true)}
-                                                        className="bg-amber-500/20 hover:bg-emerald-500/20 text-amber-600 dark:text-amber-400 hover:text-emerald-600 dark:hover:text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded transition-all active:scale-95"
-                                                        title="Click para marcar como cobrado"
-                                                    >
-                                                        PENDIENTE
-                                                    </button>
-                                                ) : (
-                                                    <button
-                                                        onClick={() => onToggleCobrado(item.id, false)}
-                                                        className="bg-emerald-500/20 hover:bg-amber-500/20 text-emerald-600 dark:text-emerald-400 hover:text-amber-600 dark:hover:text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded transition-all active:scale-95"
-                                                        title="Click para marcar como pendiente"
-                                                    >
-                                                        COBRADO
-                                                    </button>
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <span className="text-[11px] text-gray-400">—</span>
-                                        )}
-                                    </td>
-                                    <td className="px-2 py-2 text-center text-gray-400 text-[11px] whitespace-nowrap">
-                                        {item.saleDate ? formatDateDDMMAAAA(item.saleDate) : '-'}
-                                    </td>
-                                    <td className="px-2 py-2 text-center">
-                                        {item.facturado ? (
-                                            <button
-                                                onClick={() => onToggleFacturado(item.id, false)}
-                                                className="bg-green-600 hover:bg-green-700 text-white text-[11px] px-1.5 py-0.5 rounded transition-colors inline-flex items-center gap-0.5"
-                                                title="Click para desmarcar facturacion"
-                                            >
-                                                <CheckCircle className="w-3 h-3" />
-                                                Facturada
-                                            </button>
-                                        ) : item.noFacturar ? (
-                                            <button
-                                                onClick={() => onToggleNoFacturar(item.id, false)}
-                                                className="bg-gray-400 hover:bg-gray-500 text-white text-[11px] px-1.5 py-0.5 rounded transition-colors inline-flex items-center gap-0.5"
-                                                title="Click para volver a incluir en facturacion"
-                                            >
-                                                <XCircle className="w-3 h-3" />
-                                                Excluida
-                                            </button>
-                                        ) : canFacturar(item) ? (
-                                            <div className="flex items-center justify-center gap-1">
-                                                <button
-                                                    onClick={() => setFacturarItem(item)}
-                                                    className="bg-blue-600 hover:bg-blue-700 text-white text-[11px] px-1.5 py-0.5 rounded transition-colors inline-flex items-center gap-0.5"
-                                                >
-                                                    <FileText className="w-3 h-3" />
-                                                    Facturar
-                                                </button>
-                                                <Hint label="Excluir de facturación">
-                                                    <button
-                                                        onClick={() => onToggleNoFacturar(item.id, true)}
-                                                        aria-label="Excluir de facturación"
-                                                        title="Excluir de facturacion"
-                                                        className="rounded p-1 text-gray-400 transition-all hover:bg-red-50 hover:text-red-500 active:scale-95 active:brightness-95 dark:hover:bg-white/10"
-                                                    >
-                                                        <X className="w-3 h-3" />
-                                                    </button>
-                                                </Hint>
-                                            </div>
-                                        ) : (
-                                            <span className="text-gray-500 text-xs">—</span>
-                                        )}
-                                    </td>
-                                    <td className="px-2 py-2 text-center">
-                                        <div className="flex justify-center gap-1">
-                                            <Hint label="Editar esta venta">
-                                                <button
-                                                    onClick={() => onEdit(item)}
-                                                    aria-label="Editar esta venta"
-                                                    title="Editar"
-                                                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md p-1.5 text-blue-500 transition-all hover:bg-blue-50 hover:text-blue-700 active:scale-95 active:brightness-95 dark:hover:bg-white/10"
-                                                >
-                                                    <Edit2 className="w-3.5 h-3.5" />
-                                                    <span className="hidden lg:inline text-[11px] font-semibold">Editar</span>
-                                                </button>
-                                            </Hint>
-                                            <Hint label="Republicar — crear nuevo stock con los datos de este producto">
-                                                <button
-                                                    onClick={() => onRepublish(item)}
-                                                    aria-label="Republicar — crear nuevo stock con los datos de este producto"
-                                                    title="Republicar"
-                                                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md p-1.5 text-emerald-500 transition-all hover:bg-emerald-50 hover:text-emerald-700 active:scale-95 active:brightness-95 dark:hover:bg-white/10"
-                                                >
-                                                    <RotateCcw className="w-3.5 h-3.5" />
-                                                    <span className="hidden lg:inline text-[11px] font-semibold">Republicar</span>
-                                                </button>
-                                            </Hint>
-                                            <Hint label="Eliminar esta venta">
-                                                <button
-                                                    onClick={() => onDelete(item.id)}
-                                                    aria-label="Eliminar esta venta"
-                                                    title="Eliminar"
-                                                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md p-1.5 text-rose-400 transition-all hover:bg-rose-50 hover:text-rose-600 active:scale-95 active:brightness-95 dark:hover:bg-white/10"
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                    <span className="hidden lg:inline text-[11px] font-semibold">Eliminar</span>
-                                                </button>
-                                            </Hint>
-                                        </div>
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-            </div>
-        </>
     );
 }
 
@@ -5641,154 +5118,356 @@ function ProductForm({
    dentro de un `overflow-x-auto`, que recortaría un tooltip que salga hacia arriba.
    Ojo con los colores: `index.css` pisa `.bg-gray-100` y `.text-gray-900` en modo
    oscuro con `!important`, así que acá se usan tonos fuera de esa lista. */
-function Hint({ label, children }: { label: string; children: React.ReactNode }) {
-    return (
-        <span className="relative inline-flex group/hint">
-            {children}
-            <span
-                role="tooltip"
-                className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-2 z-30 whitespace-nowrap rounded-lg bg-gray-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover/hint:opacity-100 group-focus-within/hint:opacity-100 dark:bg-slate-200 dark:text-slate-900"
-            >
-                {label}
-            </span>
-        </span>
-    );
-}
 
-function MetricCard({ title, value, icon, trend, trendColor, bgColor }: { title: string, value: string, icon: React.ReactNode, trend?: string, trendColor?: string, bgColor: string }) {
-    const getBadgeStyle = () => {
-        if (!trendColor) return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
-        if (trendColor.includes('emerald') || trendColor.includes('green')) {
-            return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800/40';
-        }
-        if (trendColor.includes('violet') || trendColor.includes('purple')) {
-            return 'bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300 border border-violet-200/50 dark:border-violet-800/40';
-        }
-        if (trendColor.includes('blue')) {
-            return 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800/40';
-        }
-        if (trendColor.includes('amber') || trendColor.includes('orange')) {
-            return 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200/50 dark:border-amber-800/40';
-        }
-        if (trendColor.includes('red') || trendColor.includes('rose')) {
-            return 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300 border border-red-200/50 dark:border-red-800/40';
-        }
-        return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
-    };
+// ── Resumen: el mes en curso y la lista de ventas ─────────────────────────────
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const FACTURACION_DESDE = new Date('2026-04-18T00:00:00');
+
+/** Venta que se puede facturar en ARCA (misma regla que la pestaña ARCA). */
+const sePuedeFacturar = (i: Item) =>
+    !!i.saleDate && new Date(i.saleDate) >= FACTURACION_DESDE && (i.itemType === 'personal' || i.condition !== 'usado');
+/** Venta que todavía falta facturar. */
+const faltaFacturar = (i: Item) => !i.facturado && !i.noFacturar && sePuedeFacturar(i);
+/** Venta que un vendedor todavía no te pasó. */
+const faltaCobrar = (i: Item) => i.cobrado === false && !!i.vendedor;
+
+const fechaVenta = (i: Item) => new Date(i.saleDate || i.date);
+const gananciaDe = (i: Item) => ((i.salePrice || 0) - i.purchasePrice) * i.quantity;
+const totalDe = (i: Item) => (i.salePrice || 0) * i.quantity;
+
+type FiltroVentas = 'todas' | 'facturar' | 'cobrar';
+
+function ResumenMes({ vendidos, stockValue, onAtajo, dark }: {
+    vendidos: Item[];
+    stockValue: number;
+    onAtajo: (a: 'cobrar' | 'facturar' | 'stock') => void;
+    dark: boolean;
+}) {
+    const hoy = new Date();
+    const [mes, setMes] = useState({ y: hoy.getFullYear(), m: hoy.getMonth() });
+    const esActual = mes.y === hoy.getFullYear() && mes.m === hoy.getMonth();
+    const mover = (d: number) => setMes(({ y, m }) => {
+        const n = new Date(y, m + d, 1);
+        return { y: n.getFullYear(), m: n.getMonth() };
+    });
+
+    const delMes = (y: number, m: number) => vendidos.filter(i => {
+        const f = fechaVenta(i);
+        return f.getFullYear() === y && f.getMonth() === m;
+    });
+    const ventasMes = delMes(mes.y, mes.m);
+    const reventaMes = ventasMes.filter(i => i.itemType !== 'personal');
+    const ganancia = reventaMes.reduce((a, i) => a + gananciaDe(i), 0);
+    const ingresos = ventasMes.reduce((a, i) => a + totalDe(i), 0);
+    const ingresosReventa = reventaMes.reduce((a, i) => a + totalDe(i), 0);
+    const unidades = ventasMes.filter(i => !i.withdrawalReason).reduce((a, i) => a + i.quantity, 0);
+    const margen = ingresosReventa > 0 ? (ganancia / ingresosReventa) * 100 : 0;
+
+    const ant = new Date(mes.y, mes.m - 1, 1);
+    const gananciaAnt = delMes(ant.getFullYear(), ant.getMonth())
+        .filter(i => i.itemType !== 'personal').reduce((a, i) => a + gananciaDe(i), 0);
+
+    const dias = new Date(mes.y, mes.m + 1, 0).getDate();
+    const porDia = Array.from({ length: dias }, (_, d) => ({ dia: d + 1, ganancia: 0 }));
+    reventaMes.forEach(i => { porDia[fechaVenta(i).getDate() - 1].ganancia += gananciaDe(i); });
+
+    const cobrar = vendidos.filter(faltaCobrar);
+    const facturar = vendidos.filter(faltaFacturar);
+    const montoCobrar = cobrar.reduce((a, i) => a + totalDe(i), 0);
+    const montoFacturar = facturar.reduce((a, i) => a + totalDe(i), 0);
+
+    const signo = ganancia < 0 ? '-' : '';
+    const cifra = Math.abs(Math.round(ganancia)).toLocaleString('es-AR');
+    const navBtn = 'h-9 w-9 rounded-full border border-line text-ink-2 flex items-center justify-center hover:bg-paper disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-act';
 
     return (
-        <div className={`${bgColor} p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100 transition-all hover:shadow-md`}>
-            <div className="flex justify-between items-start mb-3 sm:mb-4 gap-2">
-                <div className="p-2.5 sm:p-3 bg-gray-50 rounded-xl">
-                    {icon}
+        <section aria-labelledby="mes-titulo" className="bg-surface border border-line rounded-[20px] overflow-hidden">
+            <div className="p-5 sm:p-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+                <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                        <button type="button" onClick={() => mover(-1)} className={navBtn} aria-label="Mes anterior"><ChevronRight className="w-4 h-4 rotate-180" /></button>
+                        <h2 id="mes-titulo" className="text-ink-2 text-[15px] font-medium min-w-0">
+                            Ganancia de {MESES[mes.m]}{mes.y !== hoy.getFullYear() ? ` ${mes.y}` : ''}
+                        </h2>
+                        <button type="button" onClick={() => mover(1)} disabled={esActual} className={navBtn} aria-label="Mes siguiente"><ChevronRight className="w-4 h-4" /></button>
+                    </div>
+                    <p className={`mt-3 leading-[0.9] font-semibold tracking-[-0.03em] [font-stretch:72%] ${ganancia < 0 ? 'text-danger' : 'text-ink'}`}>
+                        <span className="text-[34px] sm:text-[48px] align-top mr-1 text-ink-3 font-medium">{signo}$</span>
+                        <span className="text-[68px] sm:text-[104px]">{cifra}</span>
+                    </p>
+                    <p className="mt-4 text-ink-2 text-[15px] leading-relaxed max-w-[46ch]">
+                        {ventasMes.length === 0
+                            ? (esActual ? 'Todavía no registraste ventas este mes.' : 'No hubo ventas este mes.')
+                            : <>Vendiste <strong className="text-ink font-semibold">{money(ingresos)}</strong> en {unidades} {unidades === 1 ? 'unidad' : 'unidades'}, con un margen de {percent(margen)}.</>}
+                        {gananciaAnt !== 0 && <> {MESES[ant.getMonth()].charAt(0).toUpperCase() + MESES[ant.getMonth()].slice(1)} cerró en {money(gananciaAnt)}.</>}
+                    </p>
                 </div>
-                {trend && (
-                    <span className={`text-[10px] sm:text-xs font-semibold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap ${getBadgeStyle()}`}>
-                        {trend}
-                    </span>
-                )}
+                <div className="h-[150px] sm:h-[190px] -mx-2 sm:mx-0" aria-hidden="true">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={porDia} margin={{ top: 8, right: 4, left: 4, bottom: 0 }} barCategoryGap="18%">
+                            <XAxis dataKey="dia" axisLine={false} tickLine={false} interval={dias > 28 ? 4 : 3} tick={{ fill: dark ? '#7a879a' : '#758195', fontSize: 11 }} />
+                            <Tooltip
+                                cursor={{ fill: dark ? 'rgba(255,255,255,0.05)' : 'rgba(15,28,46,0.05)' }}
+                                contentStyle={{ borderRadius: 10, border: `1px solid ${dark ? '#243244' : '#dde3ea'}`, boxShadow: 'none', background: dark ? '#121c2a' : '#fff', color: dark ? '#e8edf4' : '#0f1c2e', fontSize: 13 }}
+                                labelFormatter={(d) => `${d} de ${MESES[mes.m]}`}
+                                formatter={(v) => [money(Number(v)), 'Ganancia'] as [string, string]}
+                            />
+                            <Bar dataKey="ganancia" radius={[3, 3, 0, 0]} minPointSize={2}>
+                                {porDia.map(d => (
+                                    <Cell key={d.dia} fill={d.ganancia < 0 ? (dark ? '#ff8075' : '#b42318') : d.ganancia > 0 ? (dark ? '#45c98c' : '#0b7a4b') : (dark ? '#243244' : '#dde3ea')} />
+                                ))}
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
             </div>
-            <div>
-                <p className="text-gray-500 text-xs sm:text-sm font-medium mb-1">{title}</p>
-                <h3 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight leading-tight tabular-nums break-words">{value}</h3>
+            <div className="grid grid-cols-3 border-t border-line divide-x divide-line">
+                <Atajo onClick={() => onAtajo('cobrar')} titulo="Falta cobrar" monto={montoCobrar} detalle={cobrar.length ? `${cobrar.length} ${cobrar.length === 1 ? 'venta' : 'ventas'}` : 'Nada pendiente'} tono={cobrar.length ? 'pend' : 'calma'} />
+                <Atajo onClick={() => onAtajo('facturar')} titulo="Falta facturar" monto={montoFacturar} detalle={facturar.length ? `${facturar.length} ${facturar.length === 1 ? 'venta' : 'ventas'}` : 'Todo al día'} tono={facturar.length ? 'pend' : 'calma'} />
+                <Atajo onClick={() => onAtajo('stock')} titulo="En stock" monto={stockValue} detalle="Ver inventario" tono="calma" />
             </div>
-        </div>
+        </section>
     );
 }
 
-/* Los colores de recharts van como props, no como clases de Tailwind, así que el
-   modo oscuro se resuelve con la prop `dark` en vez de con variantes `dark:`. */
-function ProfitChart({ items, dark = false }: { items: Item[]; dark?: boolean }) {
-    // Group by Date 
-    const dataMap = new Map<string, number>();
+function Atajo({ titulo, monto, detalle, tono, onClick }: { titulo: string; monto: number; detalle: string; tono: 'pend' | 'calma'; onClick: () => void }) {
+    return (
+        <button type="button" onClick={onClick} className="group text-left px-3 py-3.5 sm:px-6 sm:py-5 min-w-0 hover:bg-paper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-act">
+            <span className="flex items-center gap-1.5 text-[13px] sm:text-sm text-ink-2">
+                {tono === 'pend' && <span className="w-1.5 h-1.5 rounded-full bg-pend shrink-0" aria-hidden="true" />}
+                <span className="truncate">{titulo}</span>
+            </span>
+            <span className={`block mt-1 text-[17px] sm:text-2xl font-semibold [font-stretch:85%] tracking-tight truncate ${tono === 'pend' ? 'text-pend' : 'text-ink'}`}>{money(monto)}</span>
+            <span className="flex items-center gap-0.5 mt-0.5 text-xs text-ink-3 group-hover:text-ink-2">
+                <span className="truncate">{detalle}</span>
+                <ChevronRight className="w-3 h-3 shrink-0 opacity-0 sm:group-hover:opacity-100" aria-hidden="true" />
+            </span>
+        </button>
+    );
+}
 
-    // Sort items by date first
-    // Use saleDate for profit charting, or generic date if saleDate missing (fallback)
-    const sortedItems = [...items].sort((a, b) => new Date(a.saleDate || a.date).getTime() - new Date(b.saleDate || b.date).getTime());
+const etiquetaDia = (f: Date) => {
+    const hoy = new Date();
+    const d0 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime();
+    const d1 = new Date(f.getFullYear(), f.getMonth(), f.getDate()).getTime();
+    const dif = Math.round((d0 - d1) / 86400000);
+    if (dif === 0) return 'Hoy';
+    if (dif === 1) return 'Ayer';
+    const txt = f.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', ...(f.getFullYear() !== hoy.getFullYear() ? { year: 'numeric' } : {}) });
+    return txt.charAt(0).toUpperCase() + txt.slice(1);
+};
 
-    // Se agrupa por día completo (con año): agrupando solo por "día y mes", dos
-    // ventas del mismo día de años distintos se sumaban en un mismo punto.
-    const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const years = new Set<number>();
-    sortedItems.forEach(item => {
-        const d = new Date(item.saleDate || item.date);
-        if (isNaN(d.getTime())) return;
-        years.add(d.getFullYear());
-        const profit = ((item.salePrice || 0) - item.purchasePrice) * item.quantity;
-        dataMap.set(dayKey(d), (dataMap.get(dayKey(d)) || 0) + profit);
+const POR_PAGINA = 20;
+
+function SalesList({ items, filtro, setFiltro, onNueva, onEdit, onDelete, resolveBatchRef, onToggleFacturado, onToggleNoFacturar, onUpdateEnvio, onToggleCobrado, onRepublish }: {
+    items: Item[];
+    filtro: FiltroVentas;
+    setFiltro: (f: FiltroVentas) => void;
+    onNueva: () => void;
+    onEdit: (i: Item) => void;
+    onDelete: (id: string) => void;
+    resolveBatchRef: (item: Item) => string | undefined;
+    onToggleFacturado: (id: string, value: boolean, nroComprobante?: string) => void;
+    onToggleNoFacturar: (id: string, value: boolean) => void;
+    onUpdateEnvio: (id: string, envio: { envioAplica: boolean; envioCosto: number; envioMetodo: string; formasPago?: string[]; montoEfectivo?: number; montoTransferencia?: number; montoTarjeta?: number; montoMercadoPago?: number; montoOtro?: number }) => void;
+    onToggleCobrado: (id: string, value: boolean) => void;
+    onRepublish: (item: Item) => void;
+}) {
+    const [facturarItem, setFacturarItem] = useState<Item | null>(null);
+    const [abierta, setAbierta] = useState<string | null>(null);
+    const [busqueda, setBusqueda] = useState('');
+    const [visibles, setVisibles] = useState(POR_PAGINA);
+
+    useEffect(() => { setVisibles(POR_PAGINA); }, [filtro, busqueda]);
+
+    const nCobrar = items.filter(faltaCobrar).length;
+    const nFacturar = items.filter(faltaFacturar).length;
+    const q = normalizeText(busqueda.trim());
+    const filtradas = items.filter(i =>
+        (filtro === 'todas' || (filtro === 'cobrar' ? faltaCobrar(i) : faltaFacturar(i))) &&
+        (!q || normalizeText(`${i.productName} ${i.vendedor || ''} ${i.location || ''}`).includes(q)));
+    const pagina = filtradas.slice(0, visibles);
+
+    const grupos: { dia: string; ventas: Item[] }[] = [];
+    pagina.forEach(i => {
+        const dia = etiquetaDia(fechaVenta(i));
+        const g = grupos[grupos.length - 1];
+        if (g && g.dia === dia) g.ventas.push(i); else grupos.push({ dia, ventas: [i] });
     });
 
-    const multiYear = years.size > 1;
-    const data = Array.from(dataMap.entries()).map(([key, profit]) => {
-        const [y, m, d] = key.split('-').map(Number);
-        const date = new Date(y, m - 1, d).toLocaleDateString('es-AR', multiYear
-            ? { day: '2-digit', month: 'short', year: '2-digit' }
-            : { day: '2-digit', month: 'short' }).replace(/-/g, ' ');
-        return { date, profit: Math.round(profit) };
-    });
-
-    if (data.length === 0) {
-        return <div className="h-full w-full flex items-center justify-center text-gray-400">Sin datos suficientes para graficar</div>;
-    }
-
-    const tickColor = dark ? '#70839d' : '#9ca3af';
-    const gridColor = dark ? '#2b3649' : '#f3f4f6';
+    const filtros: { id: FiltroVentas; label: string; n?: number }[] = [
+        { id: 'todas', label: 'Todas' },
+        { id: 'facturar', label: 'Por facturar', n: nFacturar },
+        { id: 'cobrar', label: 'Falta cobrar', n: nCobrar },
+    ];
 
     return (
-        <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-                data={data}
-                margin={{
-                    top: 10,
-                    right: 12,
-                    left: 0,
-                    bottom: 0,
-                }}
-            >
-                <defs>
-                    <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.1} />
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                    </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridColor} />
-                <XAxis
-                    dataKey="date"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: tickColor, fontSize: 12 }}
-                    minTickGap={24}
-                    interval="preserveStartEnd"
-                    dy={10}
-                />
-                <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: tickColor, fontSize: 12 }}
-                    width={52}
-                    tickFormatter={moneyCompact}
-                />
-                <Tooltip
-                    contentStyle={{
-                        borderRadius: '12px',
-                        border: 'none',
-                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-                        backgroundColor: dark ? '#1f2937' : '#ffffff',
-                        color: dark ? '#f8fafc' : '#111827',
-                    }}
-                    labelStyle={{ color: dark ? '#9fb0c7' : '#6b7280' }}
-                    formatter={(value) => [money(Number(value)), 'Ganancia'] as [string, string]}
-                    cursor={{ stroke: '#10b981', strokeWidth: 2 }}
-                />
-                <Area
-                    type="monotone"
-                    dataKey="profit"
-                    stroke="#10b981"
-                    strokeWidth={3}
-                    fillOpacity={1}
-                    fill="url(#colorProfit)"
-                />
-            </AreaChart>
-        </ResponsiveContainer>
+        <section id="ventas" aria-labelledby="ventas-titulo" className="bg-surface border border-line rounded-[20px] scroll-mt-4">
+            {facturarItem && <FacturarModal item={facturarItem} onClose={() => setFacturarItem(null)} onFacturado={(id, nro) => onToggleFacturado(id, true, nro)} onUpdateEnvio={onUpdateEnvio} />}
+            <div className="p-4 sm:p-6 pb-3 sm:pb-4 flex flex-wrap items-center gap-3 justify-between">
+                <h2 id="ventas-titulo" className="text-xl sm:text-2xl font-semibold [font-stretch:85%] tracking-tight text-ink">Ventas</h2>
+                <button type="button" onClick={onNueva} className="h-10 px-4 rounded-full bg-act text-white dark:text-[#0b1320] text-sm font-semibold flex items-center gap-1.5 hover:brightness-110 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-act">
+                    <Plus className="w-4 h-4" />Registrar venta
+                </button>
+                <div className="w-full flex flex-col sm:flex-row gap-2 sm:items-center">
+                    <div role="radiogroup" aria-label="Qué ventas mostrar" className="flex gap-1 p-1 rounded-full bg-paper border border-line self-start">
+                        {filtros.map(f => (
+                            <button key={f.id} type="button" role="radio" aria-checked={filtro === f.id} onClick={() => setFiltro(f.id)}
+                                className={`h-8 px-3 rounded-full text-[13px] font-medium whitespace-nowrap flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-act ${filtro === f.id ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(15,28,46,0.08)] border border-line' : 'text-ink-2 hover:text-ink border border-transparent'}`}>
+                                {f.label}
+                                {!!f.n && <span className={`text-[11px] min-w-5 h-5 px-1.5 rounded-full flex items-center justify-center ${filtro === f.id ? 'bg-pend-soft text-pend' : 'bg-line/70 text-ink-2'}`}>{f.n}</span>}
+                            </button>
+                        ))}
+                    </div>
+                    <label className="relative sm:ml-auto sm:w-64">
+                        <span className="sr-only">Buscar venta</span>
+                        <Search className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                        <input type="search" value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar producto o vendedor"
+                            className="w-full h-10 pl-9 pr-3 rounded-full bg-paper border border-line text-sm text-ink placeholder:text-ink-3 outline-none focus:border-act focus:bg-surface" />
+                    </label>
+                </div>
+            </div>
+
+            {filtradas.length === 0 ? (
+                <div className="px-6 pb-10 pt-6 text-center">
+                    <p className="text-ink font-medium">
+                        {items.length === 0 ? 'Todavía no hay ventas.' : q ? 'Ninguna venta coincide con la búsqueda.' : filtro === 'cobrar' ? 'Nadie te debe plata.' : 'No queda nada por facturar.'}
+                    </p>
+                    <p className="text-sm text-ink-3 mt-1">
+                        {items.length === 0 ? 'Registrá la primera con el botón de arriba.' : q ? 'Probá con otra palabra.' : 'Cuando haya, aparecen acá.'}
+                    </p>
+                </div>
+            ) : (
+                <div>
+                    {grupos.map(g => (
+                        <div key={g.dia}>
+                            <h3 className="sticky top-0 z-[1] px-4 sm:px-6 py-1.5 text-[13px] font-medium text-ink-3 bg-surface/95 backdrop-blur-sm border-t border-line">{g.dia}</h3>
+                            <ul>
+                                {g.ventas.map(item => (
+                                    <VentaFila key={item.id} item={item} abierta={abierta === item.id}
+                                        onToggle={() => setAbierta(a => a === item.id ? null : item.id)}
+                                        tanda={resolveBatchRef(item)}
+                                        onFacturar={() => setFacturarItem(item)}
+                                        onEdit={onEdit} onDelete={onDelete} onToggleFacturado={onToggleFacturado}
+                                        onToggleNoFacturar={onToggleNoFacturar} onToggleCobrado={onToggleCobrado} onRepublish={onRepublish} />
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                    <div className="px-4 sm:px-6 py-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[13px] text-ink-3">Mostrando {pagina.length} de {filtradas.length}</p>
+                        {filtradas.length > visibles && (
+                            <button type="button" onClick={() => setVisibles(v => v + POR_PAGINA)} className="h-9 px-4 rounded-full border border-line text-sm font-medium text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-act">
+                                Mostrar {Math.min(POR_PAGINA, filtradas.length - visibles)} más
+                            </button>
+                        )}
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+}
+
+function VentaFila({ item, abierta, onToggle, tanda, onFacturar, onEdit, onDelete, onToggleFacturado, onToggleNoFacturar, onToggleCobrado, onRepublish }: {
+    item: Item;
+    abierta: boolean;
+    onToggle: () => void;
+    tanda?: string;
+    onFacturar: () => void;
+    onEdit: (i: Item) => void;
+    onDelete: (id: string) => void;
+    onToggleFacturado: (id: string, value: boolean, nroComprobante?: string) => void;
+    onToggleNoFacturar: (id: string, value: boolean) => void;
+    onToggleCobrado: (id: string, value: boolean) => void;
+    onRepublish: (item: Item) => void;
+}) {
+    const propio = item.itemType === 'personal';
+    const retiro = item.withdrawalReason ? withdrawalLabels[item.withdrawalReason] : undefined;
+    const total = totalDe(item);
+    const ganancia = gananciaDe(item);
+    const cobrar = faltaCobrar(item);
+    const facturar = faltaFacturar(item);
+    const thumb = thumbOf(item);
+    const detalleId = `venta-${item.id}`;
+
+    // Estado en palabras: lo pendiente primero, en ámbar
+    const estado: { txt: string; pend?: boolean; fuerte?: boolean }[] = [];
+    if (cobrar) estado.push({ txt: `${item.vendedor} te debe`, pend: true, fuerte: true });
+    if (facturar) estado.push({ txt: 'Por facturar', pend: true });
+    if (item.facturado) estado.push({ txt: item.nroComprobante ? `Factura ${item.nroComprobante}` : 'Facturada' });
+    if (retiro) estado.push({ txt: retiro.label.charAt(0) + retiro.label.slice(1).toLowerCase() });
+    else if (propio) estado.push({ txt: 'Propio' });
+    if (!cobrar && item.vendedor) estado.push({ txt: `Vendió ${item.vendedor}` });
+    if (item.quantity > 1) estado.push({ txt: `${item.quantity} unidades` });
+
+    const btn = 'h-10 px-4 rounded-full text-sm font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-act';
+    const btnSec = `${btn} border border-line text-ink hover:bg-paper font-medium`;
+
+    return (
+        <li className="border-t border-line first:border-t-0">
+            <button type="button" onClick={onToggle} aria-expanded={abierta} aria-controls={detalleId}
+                className={`w-full text-left px-4 sm:px-6 py-3 grid grid-cols-[40px_minmax(0,1fr)_auto] sm:grid-cols-[40px_minmax(0,1fr)_150px_120px_110px_16px] items-center gap-3 sm:gap-4 hover:bg-paper/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-act ${abierta ? 'bg-paper/70' : ''}`}>
+                <span className="w-10 h-10 rounded-[10px] overflow-hidden bg-paper border border-line flex items-center justify-center shrink-0">
+                    {thumb ? <img src={thumb} alt="" className="w-full h-full object-cover" loading="lazy" /> : propio ? <User className="w-4 h-4 text-ink-3" /> : <Package className="w-4 h-4 text-ink-3" />}
+                </span>
+                <span className="min-w-0">
+                    <span className="block text-[15px] font-medium text-ink truncate">{item.productName}</span>
+                    <span className="block text-[13px] truncate">
+                        {estado.length === 0
+                            ? <span className="text-ink-3">{item.location || 'Venta directa'}</span>
+                            : estado.map((e, k) => (
+                                <span key={k} className={e.pend ? `text-pend ${e.fuerte ? 'font-semibold' : ''}` : 'text-ink-3'}>{k > 0 && <span className="text-ink-3">, </span>}{e.txt}</span>
+                            ))}
+                    </span>
+                </span>
+                <span className="hidden sm:block text-[13px] text-ink-2 truncate">{item.location || '—'}</span>
+                <span className="text-right">
+                    <span className="block text-[15px] font-semibold text-ink">{money(total)}</span>
+                    {!propio && !item.withdrawalReason && (
+                        <span className={`block sm:hidden text-[13px] font-medium ${ganancia < 0 ? 'text-danger' : 'text-gain'}`}>{ganancia >= 0 ? '+' : ''}{money(ganancia)}</span>
+                    )}
+                </span>
+                <span className={`hidden sm:block text-right text-[15px] font-medium ${propio || item.withdrawalReason ? 'text-ink-3' : ganancia < 0 ? 'text-danger' : 'text-gain'}`}>
+                    {propio || item.withdrawalReason ? '—' : `${ganancia >= 0 ? '+' : ''}${money(ganancia)}`}
+                </span>
+                <ChevronDown className={`hidden sm:block w-4 h-4 text-ink-3 transition-transform ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+
+            {abierta && (
+                <div id={detalleId} className="px-4 sm:px-6 pb-4 pt-1 sm:pl-[80px] bg-paper/70">
+                    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-[13px] py-3 border-y border-line">
+                        {!propio && <div><dt className="text-ink-3">Compra{item.quantity > 1 ? ' c/u' : ''}</dt><dd className="text-ink font-medium">{money(item.purchasePrice)}</dd></div>}
+                        <div><dt className="text-ink-3">Venta{item.quantity > 1 ? ' c/u' : ''}</dt><dd className="text-ink font-medium">{money(item.salePrice)}</dd></div>
+                        <div><dt className="text-ink-3">Fecha</dt><dd className="text-ink">{item.saleDate ? formatDateDDMMAAAA(item.saleDate) : '—'}</dd></div>
+                        <div><dt className="text-ink-3">Lugar</dt><dd className="text-ink">{item.location || '—'}</dd></div>
+                        <div><dt className="text-ink-3">Estado</dt><dd className="text-ink">{conditionLabelMap[item.condition || 'nuevo']}</dd></div>
+                        <div><dt className="text-ink-3">Tanda</dt><dd className="text-ink">{tanda || 'Venta directa'}</dd></div>
+                        {item.vendedor && <div><dt className="text-ink-3">Vendedor</dt><dd className="text-ink">{item.vendedor}</dd></div>}
+                    </dl>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        {cobrar && (
+                            <button type="button" onClick={() => onToggleCobrado(item.id, true)} className={`${btn} bg-gain text-white dark:text-[#0b1320]`}>
+                                <Check className="w-4 h-4" />Marcar cobrado
+                            </button>
+                        )}
+                        {facturar && (
+                            <>
+                                <button type="button" onClick={onFacturar} className={`${btn} bg-act text-white dark:text-[#0b1320]`}>
+                                    <FileText className="w-4 h-4" />Facturar
+                                </button>
+                                <button type="button" onClick={() => onToggleNoFacturar(item.id, true)} className={btnSec}>No facturar</button>
+                            </>
+                        )}
+                        {item.facturado && <button type="button" onClick={() => onToggleFacturado(item.id, false)} className={btnSec}>Desmarcar facturada</button>}
+                        {item.noFacturar && !item.withdrawalReason && <button type="button" onClick={() => onToggleNoFacturar(item.id, false)} className={btnSec}>Incluir en facturación</button>}
+                        {item.vendedor && !cobrar && <button type="button" onClick={() => onToggleCobrado(item.id, false)} className={btnSec}>Marcar sin cobrar</button>}
+                        <button type="button" onClick={() => onEdit(item)} className={btnSec}><Edit2 className="w-4 h-4" />Editar</button>
+                        <button type="button" onClick={() => onRepublish(item)} className={btnSec} title="Crea stock nuevo con los datos de este producto"><RotateCcw className="w-4 h-4" />Reponer stock</button>
+                        <button type="button" onClick={() => onDelete(item.id)} className={`${btn} text-danger hover:bg-danger/10 font-medium sm:ml-auto`}><Trash2 className="w-4 h-4" />Eliminar</button>
+                    </div>
+                </div>
+            )}
+        </li>
     );
 }

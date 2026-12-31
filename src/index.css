@@ -1,4 +1,58 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* ── Tokens del dashboard ───────────────────────────────────────────────
+   Herramienta de mostrador: papel frío, tinta azul y colores que significan
+   siempre lo mismo. Verde = ganancia, ámbar = falta cobrar o facturar,
+   azul = la acción principal, rojo = borrar. */
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-gain: var(--gain);
+  --color-gain-soft: var(--gain-soft);
+  --color-pend: var(--pend);
+  --color-pend-soft: var(--pend-soft);
+  --color-act: var(--act);
+  --color-act-soft: var(--act-soft);
+  --color-danger: var(--danger);
+}
+
+:root {
+  --paper: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #0f1c2e;
+  --ink-2: #485568;
+  --ink-3: #758195;
+  --line: #dde3ea;
+  --gain: #0b7a4b;
+  --gain-soft: #e2f3ea;
+  --pend: #975800;
+  --pend-soft: #fbefd9;
+  --act: #1d5bd0;
+  --act-soft: #e7eefb;
+  --danger: #b42318;
+}
+
+html.dark {
+  --paper: #0b1320;
+  --surface: #121c2a;
+  --ink: #e8edf4;
+  --ink-2: #a5b1c1;
+  --ink-3: #7a879a;
+  --line: #243244;
+  --gain: #45c98c;
+  --gain-soft: #133022;
+  --pend: #f1b648;
+  --pend-soft: #33270f;
+  --act: #80a9ff;
+  --act-soft: #182a4b;
+  --danger: #ff8075;
+}
 
 /* Las clases `dark:` siguen el tema elegido en el dashboard (html.dark), no el
    modo del sistema operativo: sin esto, con el celular en modo claro y el
@@ -7,7 +61,8 @@
 @custom-variant dark (&:where(.dark, .dark *, .inventory-dark, .inventory-dark *));
 
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: 'tnum' 1;
   line-height: 1.5;
   font-weight: 400;
   color-scheme: light;
@@ -27,20 +82,15 @@ html.dark {
 body {
   margin: 0;
   min-height: 100vh;
-  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 55%);
-  color: #111827;
+  background: var(--paper);
+  color: var(--ink);
 }
 
 html.dark body {
-  background: linear-gradient(180deg, #0b1220 0%, #111827 55%);
-  color: #e5e7eb;
+  background: var(--paper);
+  color: var(--ink);
 }
 
-html.dark .dashboard-shell {
-  background: radial-gradient(1200px 600px at 5% -10%, #1e293b 0%, transparent 45%),
-    radial-gradient(900px 500px at 100% 0%, #0f3a3a 0%, transparent 40%),
-    linear-gradient(180deg, #0b1220 0%, #111827 58%, #0f172a 100%) !important;
-}
 
 /* Global dark overrides for existing utility-based layout */
 html.dark .bg-white {
