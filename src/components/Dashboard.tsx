@@ -2612,23 +2612,23 @@ function QtyRow({ item, onUpdateQuantity, onDelete }: {
     };
 
     return (
-        <div className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 py-1.5">
+        <div className="flex items-center gap-2 rounded-xl border border-line bg-surface pl-3 pr-1.5 py-1.5">
             <span
-                className="min-w-0 flex-1 truncate text-[11px] font-semibold text-gray-600"
+                className="min-w-0 flex-1 truncate text-sm font-medium text-ink"
                 title={item.location || 'Sin ubicación'}
             >
                 {item.location || 'Sin ubicación'}
             </span>
-            <span className="font-mono text-[10px] text-gray-400">{money(item.purchasePrice)}</span>
+            <span className="text-[13px] text-ink-3" title="Costo por unidad">{money(item.purchasePrice)}</span>
             <div className="flex shrink-0 items-center gap-0.5">
                 <button
                     type="button"
                     onClick={() => onUpdateQuantity?.(item.id, Math.max(1, item.quantity - 1))}
                     disabled={item.quantity <= 1}
                     title="Restar una unidad"
-                    className="rounded-md p-1 text-gray-500 transition-all hover:bg-gray-100 hover:text-gray-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="h-8 w-8 rounded-full flex items-center justify-center text-ink-2 hover:bg-paper hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-act disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
                 >
-                    <Minus className="h-3 w-3" />
+                    <Minus className="h-4 w-4" />
                 </button>
                 <input
                     type="text"
@@ -2638,54 +2638,71 @@ function QtyRow({ item, onUpdateQuantity, onDelete }: {
                     onBlur={commit}
                     onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                     aria-label={`Cantidad en ${item.location || 'sin ubicación'}`}
-                    className="w-11 rounded-md border border-gray-200 bg-gray-50 py-0.5 text-center text-xs font-bold text-gray-800 outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-1 focus:ring-blue-500"
+                    className="w-12 h-8 rounded-lg border border-line bg-paper text-center text-sm font-semibold text-ink outline-none focus:border-act focus:bg-surface"
                 />
                 <button
                     type="button"
                     onClick={() => onUpdateQuantity?.(item.id, item.quantity + 1)}
                     title="Sumar una unidad"
-                    className="rounded-md p-1 text-gray-500 transition-all hover:bg-gray-100 hover:text-gray-800 active:scale-95"
+                    className="h-8 w-8 rounded-full flex items-center justify-center text-ink-2 hover:bg-paper hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-act"
                 >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-4 w-4" />
                 </button>
                 <button
                     type="button"
                     onClick={() => onDelete(item.id)}
                     title="Eliminar este registro de stock"
-                    className="ml-0.5 rounded-md p-1 text-gray-300 transition-all hover:bg-rose-50 hover:text-rose-600 active:scale-95"
+                    aria-label={`Eliminar el registro de ${item.location || 'sin ubicación'}`}
+                    className="ml-0.5 h-8 w-8 rounded-full flex items-center justify-center text-ink-3 hover:bg-danger/10 hover:text-danger active:scale-95 focus-visible:outline-2 focus-visible:outline-act"
                 >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-4 w-4" />
                 </button>
             </div>
         </div>
     );
 }
 
-function QtyEditorPanel({ items, anchor, onUpdateQuantity, onDelete, onAddUnits, compact = false }: {
+function QtyEditorPanel({ items, anchor, onUpdateQuantity, onDelete, onAddUnits, onClose, compact = false }: {
     items: Item[];
     anchor?: Item;
     onUpdateQuantity?: (id: string, quantity: number) => void;
     onDelete: (id: string) => void;
     onAddUnits?: (anchor: Item) => void;
+    onClose?: () => void;
     compact?: boolean;
 }) {
     const total = items.reduce((a, i) => a + i.quantity, 0);
     const addAnchor = anchor || items[0];
+
+    useEffect(() => {
+        if (!onClose) return;
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose]);
+
     return (
-        <div className={`space-y-1.5 text-left ${compact ? '' : 'mx-auto w-full max-w-md'}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    Ajustar cantidades · {total} u. en {items.length} registro{items.length === 1 ? '' : 's'}
-                </span>
+        <div className={`space-y-2 text-left ${compact ? '' : 'mx-auto w-full max-w-2xl'}`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex flex-wrap items-center gap-2">
+                <p className="mr-auto text-sm text-ink-2">
+                    <span className="font-semibold text-ink">Cantidades</span>: {total} {total === 1 ? 'unidad' : 'unidades'} en {items.length} {items.length === 1 ? 'registro' : 'registros'}
+                </p>
                 {onAddUnits && addAnchor && (
                     <button
                         type="button"
                         onClick={() => onAddUnits(addAnchor)}
                         title="Cargar otra tanda del mismo producto con otro precio u otra ubicación"
-                        className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
+                        className="h-9 px-3.5 rounded-full border border-line bg-surface text-[13px] font-medium text-ink flex items-center gap-1.5 hover:bg-paper focus-visible:outline-2 focus-visible:outline-act"
                     >
-                        <Plus className="h-3 w-3" />
-                        Otro precio / ubicación
+                        <Plus className="h-4 w-4" />
+                        Otro precio o ubicación
+                    </button>
+                )}
+                {onClose && (
+                    <button type="button" onClick={onClose}
+                        className="h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-act">
+                        <Check className="h-4 w-4" />
+                        Listo
                     </button>
                 )}
             </div>
@@ -3331,13 +3348,14 @@ function InventoryTable({
                                     </div>
 
                                     {qtyEditorKey === grp.key && (
-                                        <div className="border-t border-blue-100 bg-blue-50/60 px-4 py-3">
+                                        <div className="border-t border-line bg-sunken px-4 py-3">
                                             <QtyEditorPanel
                                                 items={grp.children}
                                                 anchor={repItem}
                                                 onUpdateQuantity={onUpdateQuantity}
                                                 onDelete={onDelete}
                                                 onAddUnits={onAddUnits}
+                                                onClose={() => setQtyEditorKey(null)}
                                             />
                                         </div>
                                     )}
@@ -3695,14 +3713,15 @@ function InventoryTable({
                                                 </td>
                                             </tr>
                                         {qtyEditorKey === grp.key && (
-                                            <tr key={`qty-${grp.key}`} className="border-l-4 border-blue-500 bg-blue-50/60">
-                                                <td colSpan={8} className="px-6 py-3">
+                                            <tr key={`qty-${grp.key}`} className="bg-sunken border-t border-line">
+                                                <td colSpan={8} className="px-6 py-4">
                                                     <QtyEditorPanel
                                                         items={grp.children}
                                                         anchor={repItem}
                                                         onUpdateQuantity={onUpdateQuantity}
                                                         onDelete={onDelete}
                                                         onAddUnits={onAddUnits}
+                                                        onClose={() => setQtyEditorKey(null)}
                                                     />
                                                 </td>
                                             </tr>
