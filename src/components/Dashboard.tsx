@@ -3348,7 +3348,6 @@ function MoveLocationDialog({ name, from, total, locations, onClose, onMove }: {
     onMove: (to: string, qty: number) => void;
 }) {
     const [qty, setQty] = useState(total);
-    const [custom, setCustom] = useState('');
     const destinos = locations.filter(l => normalizeText(l) !== normalizeText(from));
     const fromLabel = from || 'Sin ubicación';
 
@@ -3397,20 +3396,9 @@ function MoveLocationDialog({ name, from, total, locations, onClose, onMove }: {
                                     <span className="truncate">{loc}</span>
                                 </button>
                             ))}
-                            {destinos.length === 0 && <p className="text-xs text-gray-400">No hay otras ubicaciones cargadas. Escribí una abajo.</p>}
+                            {destinos.length === 0 && <p className="text-xs text-gray-400">Ya está en la única otra ubicación.</p>}
                         </div>
                     </div>
-                    <form onSubmit={(e) => { e.preventDefault(); go(custom); }} className="flex gap-2">
-                        <input
-                            type="text"
-                            value={custom}
-                            onChange={(e) => setCustom(e.target.value)}
-                            placeholder="Otra ubicación…"
-                            aria-label="Otra ubicación"
-                            className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm outline-none focus:border-blue-400 focus:bg-white"
-                        />
-                        <button type="submit" disabled={!custom.trim()} className="shrink-0 px-4 rounded-xl bg-black text-white text-sm font-medium disabled:opacity-40">Mover</button>
-                    </form>
                 </div>
             </div>
         </div>,
@@ -3461,11 +3449,9 @@ function InventoryTable({
     const [searchQuery, setSearchQuery] = useState('');
     // Lotes cuyo lugar se tocó para mover (null = diálogo cerrado)
     const [moveTarget, setMoveTarget] = useState<{ name: string; from: string; lots: Item[] } | null>(null);
-    const locationNames = Array.from(new Map(
-        [...locations.map(l => l.name), ...allItems.map(i => i.location || '')]
-            .filter(Boolean)
-            .map(n => [normalizeText(n), n] as [string, string])
-    ).values()).sort((a, b) => a.localeCompare(b));
+    // Destinos para mover: solo las ubicaciones fijas (no los lugares viejos
+    // escritos en ventas o productos)
+    const locationNames: string[] = [...UBICACIONES_FIJAS];
     const askMove = (name: string, from: string, lots: Item[]) => setMoveTarget({ name, from: from === 'Sin ubicación' ? '' : from, lots });
     const [qtyEditorKey, setQtyEditorKey] = useState<string | null>(null);
 
