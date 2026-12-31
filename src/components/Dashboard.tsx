@@ -6,7 +6,7 @@ import { imageService } from '../services/imageService';
 import { locationService } from '../services/locationService';
 import { TOPE, CATEGORIA_ACTUAL, CATEGORIA_SIGUIENTE, TOPE_SIGUIENTE, categoriaParaMonto } from '../config/monotributo';
 import { STORE_CONFIG, productUrl } from '../config/storeConfig';
-import { Plus, Minus, Trash2, TrendingUp, DollarSign, Package, ArrowUpRight, Edit2, Box, Save, Moon, Sun, Layers, Check, ClipboardPaste, X, AlertTriangle, Merge, ChevronDown, ChevronRight, MapPin, User, FileText, Receipt, CheckCircle, XCircle, Upload, Image as ImageIcon, Loader2, Search, Gift, Ban, Truck, LogOut, MessageCircle, RotateCcw, Play, Link2 } from 'lucide-react';
+import { Plus, Minus, Trash2, TrendingUp, DollarSign, Package, ArrowUpRight, Edit2, Box, Save, Moon, Sun, Layers, Check, ClipboardPaste, X, AlertTriangle, Merge, ChevronDown, ChevronRight, MapPin, User, FileText, Receipt, CheckCircle, XCircle, Upload, Image as ImageIcon, Loader2, Search, Gift, Ban, Truck, LogOut, MessageCircle, RotateCcw, Play, Link2, MoreHorizontal } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { BarChart, Bar, Cell, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import PlacaModal from './PlacaModal';
@@ -1254,34 +1254,27 @@ export default function Dashboard() {
                             onToggleNoFacturar={handleToggleNoFacturar} onUpdateEnvio={handleUpdateEnvio} onToggleCobrado={handleToggleCobrado} onRepublish={handleRepublish} />
                     </div>
                 ) : activeTab === 'inventory' ? (
-                    <div className="inventory-dark space-y-4 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        {/* Inventory Header */}
-                        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
-                            <div>
-                                <h2 className="text-lg sm:text-xl font-bold text-gray-800">Inventario Actual</h2>
-                                <p className="text-gray-500 text-sm">Productos disponibles para la venta y control de stock.</p>
+                    <div className="space-y-4 sm:space-y-6">
+                        {/* Encabezado del inventario */}
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="mr-auto min-w-0">
+                                <h2 className="text-2xl sm:text-[28px] font-semibold [font-stretch:85%] tracking-tight text-ink leading-tight">Inventario</h2>
+                                <p className="text-sm text-ink-2">
+                                    {stockItems.reduce((a, i) => a + i.quantity, 0)} unidades en stock, {money(totalStockValue)} invertido
+                                </p>
                             </div>
-                            <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsLocationsModalOpen(true)}
-                                    className="order-2 sm:order-none w-full sm:w-auto whitespace-nowrap bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 px-3 sm:px-4 py-2.5 rounded-xl flex items-center justify-center shadow-sm transition-all font-medium text-sm gap-2"
-                                >
-                                    <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
-                                    <span>Ubicaciones ({locations.length})</span>
-                                </button>
-                                <button
-                                    onClick={() => openNewModal('in_stock')}
-                                    className="order-1 sm:order-none w-full sm:w-auto whitespace-nowrap text-sm sm:text-base bg-black hover:bg-gray-800 text-white px-3 sm:px-5 py-2.5 rounded-xl flex items-center justify-center shadow-lg transition-all transform hover:scale-[1.02] active:scale-95 font-medium text-sm"
-                                >
-                                    <Plus className="w-4 h-4 sm:w-5 sm:h-5 mr-1.5 sm:mr-2 shrink-0" />
-                                    Agregar<span className="hidden sm:inline">&nbsp;producto</span>
-                                </button>
-                            </div>
+                            <button type="button" onClick={() => setIsLocationsModalOpen(true)}
+                                className="h-10 px-4 rounded-full border border-line bg-surface text-sm font-medium text-ink flex items-center gap-1.5 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-act">
+                                <MapPin className="w-4 h-4 text-ink-3" />Ubicaciones
+                            </button>
+                            <button type="button" onClick={() => openNewModal('in_stock')}
+                                className="h-10 px-4 rounded-full bg-act text-white dark:text-[#0b1320] text-sm font-semibold flex items-center gap-1.5 hover:brightness-110 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-act">
+                                <Plus className="w-4 h-4" />Agregar producto
+                            </button>
                         </div>
 
                         {/* Inventory List */}
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div className="bg-surface rounded-[20px] border border-line overflow-hidden">
                             <InventoryTable 
                                 items={stockItems} 
                                 allItems={items} 
@@ -1591,98 +1584,55 @@ function FacturacionTab({ items, onToggleFacturado, onToggleNoFacturar, onUpdate
     const lineSeguroPercent = (TOPE.mensualSeguro / barMax) * 100;
 
     return (
-        <div className="space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {/* Header */}
-            <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
-                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-                    <div>
-                        <h2 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2">
-                            <Receipt className="w-5 h-5 text-blue-600" />
-                            Control de Facturación ARCA
-                        </h2>
-                        <p className="text-gray-500 text-sm mt-1">Seguimiento de ventas facturadas — separado de ganancias e inventario.</p>
-                    </div>
-                    <select
-                        value={selectedMonth}
-                        onChange={e => setSelectedMonth(e.target.value)}
-                        className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                        {availableMonths.map(m => {
-                            const [y, mo] = m.split('-').map(Number);
-                            return <option key={m} value={m}>{monthNames[mo - 1]} {y}</option>;
-                        })}
-                    </select>
-                </div>
-            </div>
-
-            {/* Stats Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-sm border border-gray-100 min-w-0">
-                    <p className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wider font-semibold">Facturado este mes</p>
-                    <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-1.5 sm:mt-2 tabular-nums tracking-tight">{fmtMoney(totalMes)}</p>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-1">{facturadosMes.length} {facturadosMes.length === 1 ? 'venta' : 'ventas'}</p>
-                </div>
-                <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-sm border border-gray-100 min-w-0">
-                    <p className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wider font-semibold">Facturado en {selYear}</p>
-                    <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-1.5 sm:mt-2 tabular-nums tracking-tight">{fmtMoney(totalAnio)}</p>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-1">{facturadosAnio.length} {facturadosAnio.length === 1 ? 'venta facturada' : 'ventas facturadas'}</p>
-                </div>
-                <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-sm border border-gray-100 min-w-0">
-                    <div className="flex items-center gap-1.5">
-                        <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
-                        <p className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wider font-semibold">Rolling 12 meses</p>
-                    </div>
-                    <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-1.5 sm:mt-2 tabular-nums tracking-tight">{fmtMoney(totalRolling)}</p>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-1">{facturadosRolling.length} {facturadosRolling.length === 1 ? 'venta' : 'ventas'} — últimos 365 días</p>
-                </div>
-                <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-sm border border-gray-100 min-w-0">
-                    <p className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wider font-semibold">Tope anual cat. {CATEGORIA_ACTUAL}</p>
-                    <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-1.5 sm:mt-2 tabular-nums tracking-tight">{fmtMoney(TOPE.anual)}</p>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-1">{fmtMoney(Math.max(0, TOPE.anual - totalRolling))} restante</p>
-                </div>
-            </div>
-
-            {/* Progress bar — rolling 12 meses */}
-            <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100">
-                <div className="flex justify-between items-center gap-3 mb-3">
-                    <p className="text-sm font-semibold text-gray-700">Progreso rolling 12 meses vs tope cat. {CATEGORIA_ACTUAL}</p>
-                    <p className="text-sm font-bold" style={{ color: getProgressColor(porcentajeRolling) }}>
-                        {percent(porcentajeRolling)}
+        <div className="space-y-4 sm:space-y-6">
+            {/* Lo importante: cuánto falta para el tope de la categoría */}
+            <section aria-labelledby="arca-titulo" className="bg-surface border border-line rounded-[20px] overflow-hidden">
+                <div className="p-5 sm:p-8">
+                    <h2 id="arca-titulo" className="text-ink-2 text-[15px] font-medium">Facturado en los últimos 12 meses</h2>
+                    <p className="mt-3 leading-[0.9] font-semibold tracking-[-0.03em] [font-stretch:72%] text-ink">
+                        <span className="text-[34px] sm:text-[48px] align-top mr-1 text-ink-3 font-medium">$</span>
+                        <span className="text-[60px] sm:text-[96px]">{Math.round(totalRolling).toLocaleString('es-AR')}</span>
                     </p>
-                </div>
-                <div className="w-full bg-gray-100 rounded-full h-4 overflow-hidden">
-                    <div
-                        className="h-full rounded-full transition-all duration-700"
-                        style={{
-                            width: `${Math.min(porcentajeRolling, 100)}%`,
-                            backgroundColor: getProgressColor(porcentajeRolling)
-                        }}
-                    />
-                </div>
-                <div className="flex justify-between mt-2 text-xs text-gray-400">
-                    <span>{fmtMoney(totalRolling)} facturado</span>
-                    <span>{fmtMoney(Math.max(TOPE.anual - totalRolling, 0))} restante</span>
-                </div>
-                {CATEGORIA_SIGUIENTE !== CATEGORIA_ACTUAL && (
-                    <p className="mt-2 text-xs text-gray-400">
-                        Referencia: tope cat. {CATEGORIA_SIGUIENTE} (siguiente) — <span className="font-semibold text-gray-500">{fmtMoney(TOPE_SIGUIENTE.anual)}</span>
-                    </p>
-                )}
-                {progressMsg && (
-                    <div className={`mt-3 flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${progressMsg.color}`}>
-                        <span>{progressMsg.icon}</span>
-                        <span>{progressMsg.text}</span>
+                    <div className="mt-6 max-w-3xl">
+                        <div className="h-3 rounded-full bg-paper border border-line overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(porcentajeRolling, 100))} aria-label={`Uso del tope de la categoría ${CATEGORIA_ACTUAL}`}>
+                            <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.min(porcentajeRolling, 100)}%`, backgroundColor: getProgressColor(porcentajeRolling) }} />
+                        </div>
+                        <p className="mt-3 text-[15px] text-ink-2 leading-relaxed">
+                            Usaste el <strong className="text-ink font-semibold">{percent(porcentajeRolling)}</strong> del tope de la categoría {CATEGORIA_ACTUAL} ({fmtMoney(TOPE.anual)}).
+                            {' '}Te quedan <strong className="text-ink font-semibold">{fmtMoney(Math.max(TOPE.anual - totalRolling, 0))}</strong> para facturar.
+                            {CATEGORIA_SIGUIENTE !== CATEGORIA_ACTUAL && <> El tope de la categoría {CATEGORIA_SIGUIENTE} es {fmtMoney(TOPE_SIGUIENTE.anual)}.</>}
+                        </p>
+                        {progressMsg && (
+                            <div className={`mt-3 flex items-center gap-2 px-3 py-2 rounded-xl text-sm ${progressMsg.color}`}>
+                                <span aria-hidden="true">{progressMsg.icon}</span>
+                                <span>{progressMsg.text}</span>
+                            </div>
+                        )}
                     </div>
-                )}
-            </div>
+                </div>
+                <div className="border-t border-line px-5 sm:px-8 py-4 flex flex-wrap items-center gap-x-8 gap-y-3">
+                    <label className="flex items-center gap-2 text-sm text-ink-2">
+                        Mes
+                        <select value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)}
+                            className="h-9 pl-3 pr-8 rounded-full border border-line bg-surface text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-act">
+                            {availableMonths.map(m => {
+                                const [y, mo] = m.split('-').map(Number);
+                                return <option key={m} value={m}>{monthNames[mo - 1]} {y}</option>;
+                            })}
+                        </select>
+                    </label>
+                    <p className="text-sm text-ink-2">Facturado en el mes <strong className="block sm:inline sm:ml-1 text-lg sm:text-base text-ink font-semibold">{fmtMoney(totalMes)}</strong> <span className="text-ink-3">({facturadosMes.length} {facturadosMes.length === 1 ? 'venta' : 'ventas'})</span></p>
+                    <p className="text-sm text-ink-2">En {selYear} <strong className="block sm:inline sm:ml-1 text-lg sm:text-base text-ink font-semibold">{fmtMoney(totalAnio)}</strong> <span className="text-ink-3">({facturadosAnio.length} {facturadosAnio.length === 1 ? 'venta' : 'ventas'})</span></p>
+                </div>
+            </section>
 
             {/* Facturado por mes, con las líneas de tope y de margen holgado.
                 El área de dibujo tiene alto fijo y las barras se posicionan dentro en
                 porcentaje: con las barras dentro de una columna flex sin alto, el
                 porcentaje se resolvía a 0 y no se dibujaba ninguna. */}
-            <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div className="bg-surface p-4 sm:p-6 rounded-[20px] border border-line">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-5">
-                    <p className="text-sm font-semibold text-gray-700">Facturado por mes — {selYear}</p>
+                    <h3 className="text-lg font-semibold [font-stretch:85%] tracking-tight text-ink">Facturado por mes en {selYear}</h3>
                     <div className="flex items-center gap-3 text-[10px] sm:text-[11px] text-gray-500">
                         <span className="inline-flex items-center gap-1"><span className="w-3 border-t-2 border-dashed border-gray-400 dark:border-slate-500" /> Tope {moneyCompact(TOPE.mensualTope)}</span>
                         <span className="inline-flex items-center gap-1"><span className="w-3 border-t-2 border-dashed border-emerald-400" /> Holgado {moneyCompact(TOPE.mensualSeguro)}</span>
@@ -1743,10 +1693,10 @@ function FacturacionTab({ items, onToggleFacturado, onToggleNoFacturar, onUpdate
             </div>
 
             {/* Table of facturados del mes */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="bg-surface rounded-[20px] border border-line overflow-hidden">
                 <div className="p-4 sm:p-6 border-b border-gray-100 flex justify-between items-center">
-                    <h3 className="font-bold text-gray-800">
-                        Facturadas — {monthNames[selMonth - 1]} {selYear}
+                    <h3 className="text-lg font-semibold [font-stretch:85%] tracking-tight text-ink">
+                        Facturadas en {monthNames[selMonth - 1].toLowerCase()} {selYear}
                     </h3>
                     <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-lg font-medium">
                         {facturadosMes.length} {facturadosMes.length === 1 ? 'venta' : 'ventas'}
@@ -1798,7 +1748,7 @@ function FacturacionTab({ items, onToggleFacturado, onToggleNoFacturar, onUpdate
                         {/* Desktop table */}
                         <div className="hidden sm:block overflow-x-auto">
                             <table className="w-full text-left text-sm text-gray-600">
-                                <thead className="bg-gray-50 text-gray-700 uppercase font-semibold text-xs tracking-wider">
+                                <thead className="bg-sunken text-ink-3 font-medium text-[13px]">
                                     <tr>
                                         <th className="px-6 py-3">Producto</th>
                                         <th className="px-6 py-3 text-center">Cant.</th>
@@ -1863,17 +1813,18 @@ function FacturacionTab({ items, onToggleFacturado, onToggleNoFacturar, onUpdate
                 const sinFacturar = items.filter(i => !i.facturado && !i.noFacturar && i.saleDate && afterCutoff(i.saleDate) && (i.itemType === 'personal' || i.condition !== 'usado'));
                 if (sinFacturar.length === 0) return null;
                 return (
-                    <div className="bg-white rounded-2xl shadow-sm border border-amber-200 overflow-hidden">
-                        <div className="p-4 sm:p-6 border-b border-amber-100 bg-amber-50/50">
-                            <h3 className="font-bold text-amber-800 flex items-center gap-2">
-                                <AlertTriangle className="w-4 h-4" />
-                                Ventas sin facturar ({sinFacturar.length})
+                    <div className="bg-surface rounded-[20px] border border-line overflow-hidden">
+                        <div className="p-4 sm:p-6 border-b border-line">
+                            <h3 className="text-lg font-semibold [font-stretch:85%] tracking-tight text-ink flex items-center gap-2">
+                                <span className="w-2 h-2 rounded-full bg-pend" aria-hidden="true" />
+                                Falta facturar
+                                <span className="text-[13px] font-medium text-pend bg-pend-soft rounded-full px-2 py-0.5 [font-stretch:100%]">{sinFacturar.length}</span>
                             </h3>
-                            <p className="text-sm text-amber-600 mt-1">Estas ventas aún no fueron marcadas como facturadas.</p>
+                            <p className="text-sm text-ink-2 mt-1">Ventas que todavía no marcaste como facturadas.{sinFacturar.length > 20 ? ' Se muestran las 20 más recientes.' : ''}</p>
                         </div>
                         <div className="hidden sm:block overflow-x-auto">
                             <table className="w-full text-left text-sm text-gray-600">
-                                <thead className="bg-gray-50 text-gray-700 uppercase font-semibold text-xs tracking-wider">
+                                <thead className="bg-sunken text-ink-3 font-medium text-[13px]">
                                     <tr>
                                         <th className="px-6 py-3">Producto</th>
                                         <th className="px-6 py-3 text-center">Cant.</th>
@@ -2765,33 +2716,65 @@ function LotActions({ item, onSell, onEdit, onWithdraw, onDelete, onPlaca }: {
         const qty = item.quantity > 1 ? `las ${item.quantity} unidades de ` : '';
         if (confirm(`¿Dar de baja ${qty}"${item.productName}" como ${WITHDRAW_LABEL[reason] || reason}?`)) onWithdraw(item, reason);
     };
-    const btn = 'inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap active:scale-95 transition-all';
+    const [menu, setMenu] = useState<{ top?: number; bottom?: number; right: number; y: number } | null>(null);
+    const masRef = useRef<HTMLButtonElement>(null);
+    const btn = 'inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-act';
+
+    useEffect(() => {
+        if (!menu) return;
+        const cerrar = () => setMenu(null);
+        // Se cierra si la página se desplaza de verdad (no por un roce al tocar)
+        const onScroll = () => { if (Math.abs(window.scrollY - menu.y) > 40) cerrar(); };
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { cerrar(); masRef.current?.focus(); } };
+        window.addEventListener('keydown', onKey);
+        window.addEventListener('scroll', onScroll, true);
+        window.addEventListener('resize', cerrar);
+        return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', cerrar); };
+    }, [menu]);
+
+    const abrirMenu = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (menu) { setMenu(null); return; }
+        const r = masRef.current!.getBoundingClientRect();
+        const right = Math.max(8, window.innerWidth - r.right);
+        // Si no entra abajo, se abre hacia arriba
+        setMenu(window.innerHeight - r.bottom < 300
+            ? { bottom: window.innerHeight - r.top + 6, right, y: window.scrollY }
+            : { top: r.bottom + 6, right, y: window.scrollY });
+    };
+    const opcion = (fn: () => void) => () => { setMenu(null); fn(); };
+    const itemBase = 'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-left hover:bg-paper focus-visible:outline-2 focus-visible:outline-act';
+    const item_ = `${itemBase} text-ink`;
 
     return (
-        <div className="inline-flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={stop(() => onSell(item))} className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3 h-8 rounded-lg text-xs font-bold shadow-sm transition-all">
-                <DollarSign className="w-3.5 h-3.5" /> Vender
+        <div className="inline-flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={stop(() => onSell(item))} className={`${btn} bg-gain text-white dark:text-[#0b1320]`}>
+                <DollarSign className="w-4 h-4" /> Vender
             </button>
-            <button type="button" onClick={stop(() => onEdit(item))} title="Editar producto y tienda" className={`${btn} border-blue-200 text-blue-700 bg-white hover:bg-blue-50`}>
-                <Edit2 className="w-3.5 h-3.5" /> Editar
+            <button type="button" onClick={stop(() => onEdit(item))} title="Editar producto y tienda" className={`${btn} border border-line text-ink bg-surface hover:bg-paper`}>
+                <Edit2 className="w-4 h-4" /> Editar
             </button>
-            {onPlaca && (
-                <button type="button" onClick={stop(() => onPlaca(item))} title="Generar placa para Marketplace" className={`${btn} border-amber-200 text-amber-700 bg-white hover:bg-amber-50`}>
-                    🪧 Placa
-                </button>
+            <button ref={masRef} type="button" onClick={abrirMenu} aria-haspopup="menu" aria-expanded={!!menu} aria-label="Más acciones" title="Más acciones"
+                className={`${btn} px-2.5 border border-line text-ink-2 bg-surface hover:bg-paper`}>
+                <MoreHorizontal className="w-4 h-4" />
+            </button>
+            {menu && createPortal(
+                <>
+                    <div className="fixed inset-0 z-[70]" onClick={(e) => { e.stopPropagation(); setMenu(null); }} />
+                    <div role="menu" aria-label={`Más acciones para ${item.productName}`} style={{ top: menu.top, bottom: menu.bottom, right: menu.right }}
+                        className="fixed z-[71] w-56 p-1.5 rounded-2xl bg-surface border border-line shadow-[0_12px_32px_rgba(15,28,46,0.16)]"
+                        onClick={(e) => e.stopPropagation()}>
+                        {onPlaca && <button type="button" role="menuitem" onClick={opcion(() => onPlaca(item))} className={item_}><span aria-hidden="true" className="w-4 text-center">🪧</span>Placa para Marketplace</button>}
+                        <p className="px-3 pt-2 pb-1 text-xs text-ink-3">Dar de baja</p>
+                        <button type="button" role="menuitem" onClick={opcion(() => withdraw('regalo'))} className={item_}><Gift className="w-4 h-4 text-ink-3" />Regalo</button>
+                        <button type="button" role="menuitem" onClick={opcion(() => withdraw('uso_personal'))} className={item_}><User className="w-4 h-4 text-ink-3" />Uso personal</button>
+                        <button type="button" role="menuitem" onClick={opcion(() => withdraw('perdida'))} className={item_}><Ban className="w-4 h-4 text-ink-3" />Pérdida</button>
+                        <div className="my-1 border-t border-line" />
+                        <button type="button" role="menuitem" onClick={opcion(() => onDelete(item.id))} className={`${itemBase} text-danger`}><Trash2 className="w-4 h-4" />Eliminar registro</button>
+                    </div>
+                </>,
+                document.body
             )}
-            <button type="button" onClick={stop(() => withdraw('regalo'))} title="Dar de baja como regalo" className={`${btn} border-gray-200 text-gray-600 bg-white hover:bg-pink-50`}>
-                <Gift className="w-3.5 h-3.5 text-pink-600" /> Regalo
-            </button>
-            <button type="button" onClick={stop(() => withdraw('uso_personal'))} title="Dar de baja como uso personal" className={`${btn} border-gray-200 text-gray-600 bg-white hover:bg-violet-50`}>
-                <User className="w-3.5 h-3.5 text-violet-600" /> Personal
-            </button>
-            <button type="button" onClick={stop(() => withdraw('perdida'))} title="Dar de baja como pérdida" className={`${btn} border-gray-200 text-gray-600 bg-white hover:bg-red-50`}>
-                <Ban className="w-3.5 h-3.5 text-red-600" /> Pérdida
-            </button>
-            <button type="button" onClick={stop(() => onDelete(item.id))} title="Eliminar registro" aria-label="Eliminar" className={`${btn} px-2 border-rose-200 text-rose-600 bg-white hover:bg-rose-50`}>
-                <Trash2 className="w-3.5 h-3.5" />
-            </button>
         </div>
     );
 }
@@ -3185,53 +3168,53 @@ function InventoryTable({
                     onMove={(to, qty) => { onMoveUnits?.(moveTarget.lots, qty, to); setMoveTarget(null); }}
                 />
             )}
-            <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 space-y-3">
+            <div className="px-4 sm:px-6 py-4 border-b border-line space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-gray-500">
+                    <p className="text-[13px] text-ink-2 order-last sm:order-none w-full sm:w-auto">
                         {viewMode === 'personal' ? (
                             <span className="text-violet-700 font-medium">
                                 {personalGroups.length} productos propios a convenir · {personalTotalQty} unidad{personalTotalQty !== 1 ? 'es' : ''} (sin precio fijado)
                             </span>
                         ) : (
                             <>
-                                {productGroups.length} productos en venta · {forSaleItems.reduce((a, i) => a + i.quantity, 0)} unidades en stock · {money(forSaleItems.reduce((a, i) => a + (i.purchasePrice || 0) * i.quantity, 0))} invertido
+                                {productGroups.length} {productGroups.length === 1 ? 'producto' : 'productos'} en venta
                                 {personalTotalQty > 0 && (
                                     <button
                                         type="button"
                                         onClick={() => { setViewMode('personal'); setExpandedGroups(new Set()); }}
-                                        className="text-violet-600 hover:text-violet-800 ml-1.5 font-medium underline underline-offset-2"
+                                        className="text-ink-2 hover:text-ink ml-1 underline underline-offset-2"
                                     >
-                                        · {personalTotalQty} propios a convenir
+                                        y {personalTotalQty} propios a convenir
                                     </button>
                                 )}
                             </>
                         )}
                     </p>
-                    <div className="flex gap-1.5 flex-wrap">
+                    <div className="flex gap-1 p-1 rounded-full bg-paper border border-line max-w-full overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Agrupar inventario">
                         <button
                             onClick={() => { setViewMode('products'); setExpandedGroups(new Set()); }}
-                            className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 ${viewMode === 'products' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                            aria-pressed={viewMode === 'products'} className={`h-8 px-3 shrink-0 whitespace-nowrap rounded-full text-[13px] font-medium flex items-center gap-1.5 border focus-visible:outline-2 focus-visible:outline-act ${viewMode === 'products' ? 'bg-surface border-line text-ink shadow-[0_1px_2px_rgba(15,28,46,0.08)]' : 'border-transparent text-ink-2 hover:text-ink'}`}
                         >
                             <Layers className="w-3.5 h-3.5" />
-                            Por Producto
+                            Por producto
                         </button>
                         <button
                             onClick={() => { setViewMode('locations'); setExpandedGroups(new Set()); }}
-                            className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 ${viewMode === 'locations' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                            aria-pressed={viewMode === 'locations'} className={`h-8 px-3 shrink-0 whitespace-nowrap rounded-full text-[13px] font-medium flex items-center gap-1.5 border focus-visible:outline-2 focus-visible:outline-act ${viewMode === 'locations' ? 'bg-surface border-line text-ink shadow-[0_1px_2px_rgba(15,28,46,0.08)]' : 'border-transparent text-ink-2 hover:text-ink'}`}
                         >
                             <MapPin className="w-3.5 h-3.5" />
-                            Por Ubicación
+                            Por ubicación
                         </button>
                         <button
                             onClick={() => { setViewMode('batches'); setExpandedGroups(new Set()); }}
-                            className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 ${viewMode === 'batches' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                            aria-pressed={viewMode === 'batches'} className={`h-8 px-3 shrink-0 whitespace-nowrap rounded-full text-[13px] font-medium flex items-center gap-1.5 border focus-visible:outline-2 focus-visible:outline-act ${viewMode === 'batches' ? 'bg-surface border-line text-ink shadow-[0_1px_2px_rgba(15,28,46,0.08)]' : 'border-transparent text-ink-2 hover:text-ink'}`}
                         >
                             <Box className="w-3.5 h-3.5" />
-                            Por Tanda
+                            Por tanda
                         </button>
                         <button
                             onClick={() => { setViewMode('personal'); setExpandedGroups(new Set()); }}
-                            className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 ${viewMode === 'personal' ? 'bg-violet-600 border-violet-600 text-white shadow-sm ring-2 ring-violet-200' : 'bg-white border-violet-200 text-violet-700 hover:bg-violet-50'}`}
+                            aria-pressed={viewMode === 'personal'} className={`h-8 px-3 shrink-0 whitespace-nowrap rounded-full text-[13px] font-medium flex items-center gap-1.5 border focus-visible:outline-2 focus-visible:outline-act ${viewMode === 'personal' ? 'bg-surface border-line text-ink shadow-[0_1px_2px_rgba(15,28,46,0.08)]' : 'border-transparent text-ink-2 hover:text-ink'}`}
                         >
                             <User className="w-3.5 h-3.5" />
                             Propios ({items.filter(i => i.itemType === 'personal').reduce((a, i) => a + i.quantity, 0)})

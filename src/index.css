@@ -20,6 +20,39 @@
   --color-act: var(--act);
   --color-act-soft: var(--act-soft);
   --color-danger: var(--danger);
+  --color-sunken: var(--sunken);
+
+  /* Grises y acentos de Tailwind llevados a la paleta del dashboard, así los
+     componentes viejos usan los mismos tonos sin reescribirlos. */
+  --color-gray-50: #f5f7fa;
+  --color-gray-100: #eceff4;
+  --color-gray-200: #dde3ea;
+  --color-gray-300: #c7cfd9;
+  --color-gray-400: #8f9aab;
+  --color-gray-500: #758195;
+  --color-gray-600: #5b6779;
+  --color-gray-700: #485568;
+  --color-gray-800: #26334a;
+  --color-gray-900: #0f1c2e;
+  --color-slate-50: #f5f7fa;
+  --color-slate-100: #eceff4;
+  --color-slate-200: #dde3ea;
+  --color-slate-300: #c7cfd9;
+  --color-slate-400: #8f9aab;
+  --color-slate-500: #758195;
+  --color-slate-600: #5b6779;
+  --color-slate-700: #485568;
+  --color-slate-800: #26334a;
+  --color-slate-900: #0f1c2e;
+  --color-black: #0f1c2e;
+  --color-blue-500: #2f6be0;
+  --color-blue-600: #1d5bd0;
+  --color-blue-700: #174bb0;
+  --color-emerald-500: #12925b;
+  --color-emerald-600: #0b7a4b;
+  --color-emerald-700: #08663e;
+  --shadow-sm: 0 1px 2px rgb(15 28 46 / 0.05);
+  --shadow-md: 0 2px 8px rgb(15 28 46 / 0.07);
 }
 
 :root {
@@ -36,6 +69,7 @@
   --act: #1d5bd0;
   --act-soft: #e7eefb;
   --danger: #b42318;
+  --sunken: #f5f7fa;
 }
 
 html.dark {
@@ -52,13 +86,14 @@ html.dark {
   --act: #80a9ff;
   --act-soft: #182a4b;
   --danger: #ff8075;
+  --sunken: #0f1826;
 }
 
 /* Las clases `dark:` siguen el tema elegido en el dashboard (html.dark), no el
    modo del sistema operativo: sin esto, con el celular en modo claro y el
    dashboard en oscuro (o al revés) se mezclaban estilos de los dos temas.
-   El panel de Inventario (.inventory-dark) es oscuro en ambos temas. */
-@custom-variant dark (&:where(.dark, .dark *, .inventory-dark, .inventory-dark *));
+*/
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   font-family: var(--font-sans);
@@ -94,7 +129,7 @@ html.dark body {
 
 /* Global dark overrides for existing utility-based layout */
 html.dark .bg-white {
-  background-color: #111827 !important;
+  background-color: var(--surface) !important;
 }
 
 html.dark .bg-gray-50,
@@ -105,7 +140,7 @@ html.dark .bg-rose-50,
 html.dark .bg-emerald-50,
 html.dark .bg-gray-50\/30,
 html.dark .bg-gray-50\/50 {
-  background-color: #0f172a !important;
+  background-color: var(--sunken) !important;
 }
 
 html.dark .border-gray-100,
@@ -113,56 +148,57 @@ html.dark .border-gray-200,
 html.dark .border-blue-100,
 html.dark .border-blue-200,
 html.dark .border-rose-100 {
-  border-color: #2b3649 !important;
+  border-color: var(--line) !important;
 }
 
 /* Líneas divisorias de tablas y listas (divide-y): sin esto quedaban casi
    blancas sobre el fondo oscuro. */
 html.dark .divide-gray-100 > *,
 html.dark .divide-gray-200 > * {
-  border-color: #223046 !important;
+  border-color: var(--line) !important;
 }
 
 html.dark .text-gray-900 {
-  color: #f8fafc !important;
+  color: var(--ink) !important;
 }
 
 html.dark .text-gray-800 {
-  color: #f1f5f9 !important;
+  color: var(--ink) !important;
 }
 
 html.dark .text-gray-700 {
-  color: #cbd5e1 !important;
+  color: var(--ink-2) !important;
 }
 
 html.dark .text-gray-600,
 html.dark .text-gray-500 {
-  color: #9fb0c7 !important;
+  color: var(--ink-2) !important;
 }
 
 html.dark .text-gray-400 {
-  color: #70839d !important;
+  color: var(--ink-3) !important;
 }
 
 html.dark .bg-black {
-  background-color: #1f2937 !important;
+  background-color: var(--ink) !important;
 }
 
-html.dark .bg-black.text-white {
-  color: #f8fafc !important;
+html.dark .bg-black.text-white,
+html.dark .bg-black .text-white {
+  color: var(--paper) !important;
 }
 
 html.dark input,
 html.dark select,
 html.dark textarea {
-  background-color: #0b1220 !important;
-  color: #e5e7eb !important;
-  border-color: #334155 !important;
+  background-color: var(--sunken) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #64748b !important;
+  color: var(--ink-3) !important;
 }
 
 html.dark .stock-default-note {
@@ -172,7 +208,7 @@ html.dark .stock-default-note {
 }
 
 html.dark .stock-default-note strong {
-  color: #f1f5f9 !important;
+  color: var(--ink) !important;
 }
 
 html.dark .shadow-sm,
@@ -184,343 +220,325 @@ html.dark .shadow-2xl {
 }
 
 /* ============================================================
-   Inventario en tono oscuro, en LOS DOS temas
-   La pestaña Inventario es la que más números muestra, así que se
-   pinta oscura siempre: da igual si el tema global es claro u oscuro.
-   Por eso el selector es `:root .inventory-dark` y no `html:not(.dark)`:
-   con `:not(.dark)` las reglas quedaban muertas en modo oscuro, que es
-   justo el tema donde la lista de overrides de arriba tiene huecos
-   (le faltan bg-slate-*, bg-blue-100, etc.) y las filas quedaban blancas.
-   La especificidad de `:root .inventory-dark .bg-white` (0,3,0) le gana a
-   `html.dark .bg-white` (0,2,1), así que estas reglas mandan en ambos temas.
+   Modo oscuro completo para los componentes con clases de Tailwind
+   (antes solo valía dentro del Inventario, que era oscuro siempre).
+   Los neutros usan los tokens del dashboard para que las tres
+   pestañas se vean iguales.
    ============================================================ */
-:root .inventory-dark {
-  background: linear-gradient(180deg, #0b1220 0%, #0f172a 58%, #131f38 100%) !important;
-  border: 1px solid #263449;
-  border-radius: 1.5rem;
-  padding: 0.85rem;
-}
-
-@media (min-width: 640px) {
-  :root .inventory-dark {
-    padding: 1.25rem;
-  }
-}
-
 /* --- Superficies --- */
-:root .inventory-dark .bg-white,
-:root .inventory-dark .bg-white\/60 {
-  background-color: #1e293b !important;
+html.dark .bg-white,
+html.dark .bg-white\/60 {
+  background-color: var(--surface) !important;
 }
 
-:root .inventory-dark .bg-white\/10 {
+html.dark .bg-white\/10 {
   background-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-:root .inventory-dark .bg-gray-50,
-:root .inventory-dark .bg-gray-50\/30,
-:root .inventory-dark .bg-gray-50\/50,
-:root .inventory-dark .bg-gray-50\/60,
-:root .inventory-dark .bg-slate-50,
-:root .inventory-dark .bg-slate-50\/80 {
-  background-color: #172033 !important;
+html.dark .bg-gray-50,
+html.dark .bg-gray-50\/30,
+html.dark .bg-gray-50\/50,
+html.dark .bg-gray-50\/60,
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80 {
+  background-color: var(--sunken) !important;
 }
 
 /* Las filas expandidas de la tabla usan bg-slate-50 y los chips bg-slate-200.
    Esa familia no estaba en ninguna de las dos listas de overrides, así que en
    modo oscuro quedaban en blanco puro: era el "sigue blanco" de la captura. */
-:root .inventory-dark .bg-slate-100 {
-  background-color: #1b2740 !important;
+html.dark .bg-slate-100 {
+  background-color: var(--sunken) !important;
 }
 
-:root .inventory-dark .bg-slate-200,
-:root .inventory-dark .bg-slate-200\/60 {
-  background-color: #2b3649 !important;
+html.dark .bg-slate-200,
+html.dark .bg-slate-200\/60 {
+  background-color: var(--line) !important;
 }
 
-:root .inventory-dark .bg-slate-300 {
-  background-color: #334155 !important;
+html.dark .bg-slate-300 {
+  background-color: var(--line) !important;
 }
 
-:root .inventory-dark .bg-gray-100 {
-  background-color: #263449 !important;
+html.dark .bg-gray-100 {
+  background-color: var(--line) !important;
 }
 
-:root .inventory-dark .bg-gray-200,
-:root .inventory-dark .bg-gray-300 {
-  background-color: #334155 !important;
+html.dark .bg-gray-200,
+html.dark .bg-gray-300 {
+  background-color: var(--line) !important;
 }
 
-:root .inventory-dark .text-slate-500,
-:root .inventory-dark .text-slate-600 {
-  color: #a8b8cd !important;
+html.dark .text-slate-500,
+html.dark .text-slate-600 {
+  color: var(--ink-2) !important;
 }
 
-:root .inventory-dark .text-slate-700,
-:root .inventory-dark .text-slate-800,
-:root .inventory-dark .text-slate-900 {
-  color: #e2e8f0 !important;
+html.dark .text-slate-700,
+html.dark .text-slate-800,
+html.dark .text-slate-900 {
+  color: var(--ink) !important;
 }
 
-:root .inventory-dark .border-slate-100,
-:root .inventory-dark .border-slate-200,
-:root .inventory-dark .border-slate-300 {
-  border-color: #334155 !important;
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300 {
+  border-color: var(--line) !important;
 }
 
 /* --- Chips de color (pasteles claros → tintes oscuros) --- */
-:root .inventory-dark .bg-emerald-50,
-:root .inventory-dark .bg-emerald-100 {
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100 {
   background-color: rgba(16, 185, 129, 0.16) !important;
 }
 
-:root .inventory-dark .bg-emerald-200 {
+html.dark .bg-emerald-200 {
   background-color: rgba(16, 185, 129, 0.28) !important;
 }
 
-:root .inventory-dark .bg-green-50 {
+html.dark .bg-green-50 {
   background-color: rgba(34, 197, 94, 0.16) !important;
 }
 
-:root .inventory-dark .bg-blue-50,
-:root .inventory-dark .bg-blue-50\/30,
-:root .inventory-dark .bg-blue-100 {
+html.dark .bg-blue-50,
+html.dark .bg-blue-50\/30,
+html.dark .bg-blue-100 {
   background-color: rgba(59, 130, 246, 0.16) !important;
 }
 
-:root .inventory-dark .bg-indigo-50,
-:root .inventory-dark .bg-indigo-50\/70,
-:root .inventory-dark .bg-indigo-100 {
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-50\/70,
+html.dark .bg-indigo-100 {
   background-color: rgba(99, 102, 241, 0.18) !important;
 }
 
-:root .inventory-dark .bg-violet-50,
-:root .inventory-dark .bg-violet-50\/30,
-:root .inventory-dark .bg-violet-100 {
+html.dark .bg-violet-50,
+html.dark .bg-violet-50\/30,
+html.dark .bg-violet-100 {
   background-color: rgba(139, 92, 246, 0.18) !important;
 }
 
-:root .inventory-dark .bg-violet-200 {
+html.dark .bg-violet-200 {
   background-color: rgba(139, 92, 246, 0.3) !important;
 }
 
-:root .inventory-dark .bg-amber-50,
-:root .inventory-dark .bg-amber-100 {
+html.dark .bg-amber-50,
+html.dark .bg-amber-100 {
   background-color: rgba(245, 158, 11, 0.16) !important;
 }
 
 /* Chip "En camino": getBatchStatus() devuelve bg-yellow-100 text-yellow-700
    (Dashboard.tsx:2965) y esa familia tampoco estaba cubierta. */
-:root .inventory-dark .bg-yellow-50,
-:root .inventory-dark .bg-yellow-100 {
+html.dark .bg-yellow-50,
+html.dark .bg-yellow-100 {
   background-color: rgba(234, 179, 8, 0.16) !important;
 }
 
-:root .inventory-dark .text-yellow-600,
-:root .inventory-dark .text-yellow-700,
-:root .inventory-dark .text-yellow-800 {
+html.dark .text-yellow-600,
+html.dark .text-yellow-700,
+html.dark .text-yellow-800 {
   color: #fde047 !important;
 }
 
-:root .inventory-dark .bg-orange-50 {
+html.dark .bg-orange-50 {
   background-color: rgba(249, 115, 22, 0.16) !important;
 }
 
-:root .inventory-dark .bg-rose-50,
-:root .inventory-dark .bg-rose-100,
-:root .inventory-dark .bg-red-50,
-:root .inventory-dark .bg-red-100,
-:root .inventory-dark .bg-pink-50 {
+html.dark .bg-rose-50,
+html.dark .bg-rose-100,
+html.dark .bg-red-50,
+html.dark .bg-red-100,
+html.dark .bg-pink-50 {
   background-color: rgba(244, 63, 94, 0.16) !important;
 }
 
 /* --- Texto: grises --- */
-:root .inventory-dark .text-gray-900,
-:root .inventory-dark .text-black {
-  color: #f8fafc !important;
+html.dark .text-gray-900,
+html.dark .text-black {
+  color: var(--ink) !important;
 }
 
-:root .inventory-dark .text-gray-800 {
-  color: #f1f5f9 !important;
+html.dark .text-gray-800 {
+  color: var(--ink) !important;
 }
 
-:root .inventory-dark .text-gray-700 {
-  color: #e2e8f0 !important;
+html.dark .text-gray-700 {
+  color: var(--ink) !important;
 }
 
-:root .inventory-dark .text-gray-600,
-:root .inventory-dark .text-gray-500 {
-  color: #a8b8cd !important;
+html.dark .text-gray-600,
+html.dark .text-gray-500 {
+  color: var(--ink-2) !important;
 }
 
-:root .inventory-dark .text-gray-400 {
-  color: #8598b1 !important;
+html.dark .text-gray-400 {
+  color: var(--ink-3) !important;
 }
 
 /* --- Texto: acentos --- */
-:root .inventory-dark .text-emerald-600,
-:root .inventory-dark .text-emerald-700,
-:root .inventory-dark .text-emerald-800 {
+html.dark .text-emerald-600,
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 {
   color: #6ee7b7 !important;
 }
 
-:root .inventory-dark .text-blue-500,
-:root .inventory-dark .text-blue-600,
-:root .inventory-dark .text-blue-700 {
+html.dark .text-blue-500,
+html.dark .text-blue-600,
+html.dark .text-blue-700 {
   color: #93c5fd !important;
 }
 
-:root .inventory-dark .text-indigo-600,
-:root .inventory-dark .text-indigo-700,
-:root .inventory-dark .text-indigo-900 {
+html.dark .text-indigo-600,
+html.dark .text-indigo-700,
+html.dark .text-indigo-900 {
   color: #a5b4fc !important;
 }
 
-:root .inventory-dark .text-violet-400,
-:root .inventory-dark .text-violet-600,
-:root .inventory-dark .text-violet-700,
-:root .inventory-dark .text-violet-800 {
+html.dark .text-violet-400,
+html.dark .text-violet-600,
+html.dark .text-violet-700,
+html.dark .text-violet-800 {
   color: #c4b5fd !important;
 }
 
-:root .inventory-dark .text-amber-600,
-:root .inventory-dark .text-amber-700 {
+html.dark .text-amber-600,
+html.dark .text-amber-700 {
   color: #fcd34d !important;
 }
 
-:root .inventory-dark .text-orange-700 {
+html.dark .text-orange-700 {
   color: #fdba74 !important;
 }
 
-:root .inventory-dark .text-rose-600,
-:root .inventory-dark .text-rose-700 {
+html.dark .text-rose-600,
+html.dark .text-rose-700 {
   color: #fda4af !important;
 }
 
-:root .inventory-dark .text-red-500,
-:root .inventory-dark .text-red-700 {
+html.dark .text-red-500,
+html.dark .text-red-700 {
   color: #fca5a5 !important;
 }
 
-:root .inventory-dark .text-pink-700 {
+html.dark .text-pink-700 {
   color: #f9a8d4 !important;
 }
 
 /* --- Bordes y separadores --- */
-:root .inventory-dark .border-gray-100,
-:root .inventory-dark .border-gray-200,
-:root .inventory-dark .border-gray-300 {
-  border-color: #334155 !important;
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-gray-300 {
+  border-color: var(--line) !important;
 }
 
-:root .inventory-dark .border-emerald-100,
-:root .inventory-dark .border-emerald-200 {
+html.dark .border-emerald-100,
+html.dark .border-emerald-200 {
   border-color: rgba(16, 185, 129, 0.4) !important;
 }
 
-:root .inventory-dark .border-blue-100,
-:root .inventory-dark .border-blue-200 {
+html.dark .border-blue-100,
+html.dark .border-blue-200 {
   border-color: rgba(59, 130, 246, 0.4) !important;
 }
 
-:root .inventory-dark .border-indigo-200 {
+html.dark .border-indigo-200 {
   border-color: rgba(99, 102, 241, 0.4) !important;
 }
 
-:root .inventory-dark .border-violet-100,
-:root .inventory-dark .border-violet-200 {
+html.dark .border-violet-100,
+html.dark .border-violet-200 {
   border-color: rgba(139, 92, 246, 0.4) !important;
 }
 
-:root .inventory-dark .border-amber-100,
-:root .inventory-dark .border-amber-200 {
+html.dark .border-amber-100,
+html.dark .border-amber-200 {
   border-color: rgba(245, 158, 11, 0.4) !important;
 }
 
-:root .inventory-dark .border-rose-100,
-:root .inventory-dark .border-rose-200 {
+html.dark .border-rose-100,
+html.dark .border-rose-200 {
   border-color: rgba(244, 63, 94, 0.4) !important;
 }
 
-:root .inventory-dark .border-red-200 {
+html.dark .border-red-200 {
   border-color: rgba(248, 113, 113, 0.5) !important;
 }
 
-:root .inventory-dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
-:root .inventory-dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #2b3649 !important;
+html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--line) !important;
 }
 
-:root .inventory-dark .ring-gray-200,
-:root .inventory-dark .ring-violet-200,
-:root .inventory-dark .ring-red-200 {
-  --tw-ring-color: #334155 !important;
+html.dark .ring-gray-200,
+html.dark .ring-violet-200,
+html.dark .ring-red-200 {
+  --tw-ring-color: var(--line) !important;
 }
 
-:root .inventory-dark .ring-emerald-300 {
+html.dark .ring-emerald-300 {
   --tw-ring-color: rgba(16, 185, 129, 0.45) !important;
 }
 
 /* --- Hover --- */
-:root .inventory-dark .hover\:bg-gray-50:hover,
-:root .inventory-dark .hover\:bg-gray-50\/50:hover {
-  background-color: #1b2740 !important;
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-gray-50\/50:hover {
+  background-color: var(--sunken) !important;
 }
 
-:root .inventory-dark .hover\:bg-gray-100:hover,
-:root .inventory-dark .hover\:bg-gray-200:hover,
-:root .inventory-dark .hover\:bg-gray-800:hover {
-  background-color: #263449 !important;
+html.dark .hover\:bg-gray-100:hover,
+html.dark .hover\:bg-gray-200:hover,
+html.dark .hover\:bg-gray-800:hover {
+  background-color: var(--line) !important;
 }
 
-:root .inventory-dark .hover\:bg-blue-50:hover,
-:root .inventory-dark .hover\:bg-blue-50\/30:hover,
-:root .inventory-dark .hover\:bg-blue-100:hover {
+html.dark .hover\:bg-blue-50:hover,
+html.dark .hover\:bg-blue-50\/30:hover,
+html.dark .hover\:bg-blue-100:hover {
   background-color: rgba(59, 130, 246, 0.14) !important;
 }
 
-:root .inventory-dark .hover\:bg-indigo-100:hover {
+html.dark .hover\:bg-indigo-100:hover {
   background-color: rgba(99, 102, 241, 0.24) !important;
 }
 
-:root .inventory-dark .hover\:bg-violet-50:hover,
-:root .inventory-dark .hover\:bg-violet-100:hover {
+html.dark .hover\:bg-violet-50:hover,
+html.dark .hover\:bg-violet-100:hover {
   background-color: rgba(139, 92, 246, 0.24) !important;
 }
 
-:root .inventory-dark .hover\:bg-emerald-50:hover,
-:root .inventory-dark .hover\:bg-emerald-100:hover,
-:root .inventory-dark .hover\:bg-emerald-200:hover {
+html.dark .hover\:bg-emerald-50:hover,
+html.dark .hover\:bg-emerald-100:hover,
+html.dark .hover\:bg-emerald-200:hover {
   background-color: rgba(16, 185, 129, 0.24) !important;
 }
 
-:root .inventory-dark .hover\:bg-rose-50:hover,
-:root .inventory-dark .hover\:bg-red-50:hover {
+html.dark .hover\:bg-rose-50:hover,
+html.dark .hover\:bg-red-50:hover {
   background-color: rgba(244, 63, 94, 0.2) !important;
 }
 
-:root .inventory-dark .hover\:bg-pink-50:hover {
+html.dark .hover\:bg-pink-50:hover {
   background-color: rgba(236, 72, 153, 0.18) !important;
 }
 
-:root .inventory-dark .hover\:text-gray-900:hover,
-:root .inventory-dark .hover\:text-violet-300:hover {
-  color: #f8fafc !important;
+html.dark .hover\:text-gray-900:hover,
+html.dark .hover\:text-violet-300:hover {
+  color: var(--ink) !important;
 }
 
-:root .inventory-dark .hover\:text-blue-700:hover {
+html.dark .hover\:text-blue-700:hover {
   color: #bfdbfe !important;
 }
 
-:root .inventory-dark .hover\:text-emerald-700:hover {
+html.dark .hover\:text-emerald-700:hover {
   color: #a7f3d0 !important;
 }
 
-:root .inventory-dark .hover\:text-violet-800:hover {
+html.dark .hover\:text-violet-800:hover {
   color: #ddd6fe !important;
 }
 
-:root .inventory-dark .hover\:text-red-500:hover {
+html.dark .hover\:text-red-500:hover {
   color: #fca5a5 !important;
 }
 
@@ -530,32 +548,42 @@ html.dark .shadow-2xl {
    quedaba claro por nuestro lado y el texto blanco por el otro, o sea blanco
    sobre blanco. Por eso estos selectores repiten `.text-white`, que los sube a
    (0,4,0) y les devuelve el `color` oscuro. No saques el `.text-white`. */
-:root .inventory-dark .bg-black,
-:root .inventory-dark .bg-black.text-white {
-  background-color: #e2e8f0 !important;
-  color: #0f172a !important;
+html.dark .bg-black,
+html.dark .bg-black.text-white {
+  background-color: var(--ink) !important;
+  color: var(--sunken) !important;
 }
 
-:root .inventory-dark .bg-black:hover,
-:root .inventory-dark .bg-black.text-white:hover {
-  background-color: #cbd5e1 !important;
+html.dark .bg-black:hover,
+html.dark .bg-black.text-white:hover {
+  background-color: var(--ink-2) !important;
 }
 
 /* --- Inputs --- */
-:root .inventory-dark input:not([type='checkbox']):not([type='radio']),
-:root .inventory-dark select,
-:root .inventory-dark textarea {
-  background-color: #0f172a !important;
-  color: #e5e7eb !important;
-  border-color: #334155 !important;
+html.dark input:not([type='checkbox']):not([type='radio']),
+html.dark select,
+html.dark textarea {
+  background-color: var(--sunken) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
 }
 
-:root .inventory-dark input::placeholder,
-:root .inventory-dark textarea::placeholder {
+html.dark input::placeholder,
+html.dark textarea::placeholder {
   color: #7c8ea6 !important;
 }
 
 @theme {
   --color-primary: #3b82f6; 
   --color-secondary: #10b981;
+}
+
+/* Estilo del dashboard: sin etiquetas en mayúsculas espaciadas ni números en
+   monoespaciada (las cifras ya son de ancho fijo con 'tnum'). */
+.uppercase {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+.font-mono {
+  font-family: var(--font-sans) !important;
 }
